@@ -1,0 +1,194 @@
+# 足球赛事预测系统 — 历史回测校准参数与安全围栏配置 (v1.2.0)
+# 校准基线：基于 football-data.co.uk 17/18~26/27 十赛季、十三欧洲联赛共 39,348 场有效历史赛程
+#   - v1.1：市场锚点/Elo/xG/惨败反弹校准；v1.2：新增 32,637 场实证校准的冬歇期/国际比赛日/夏歇期断层衰减机制。
+
+version: "1.2.0"
+description: "Empirically Calibrated Market-Prior + 5-Factor Residual + Break-Decay + Dixon-Coles (v1.2)"
+
+anchor:
+  default_rho: -0.11                  # Dixon-Coles 实证校准平局相关性（由 -0.06 调至 -0.11，修正市场低估平局）
+  rho_bounds: [-0.25, 0.05]           # rho 合法区间硬约束
+  devig_method: "power"               # power | multiplicative
+  over_under_fit_weight: 0.40         # 大小球 2.5 约束在反解 lambda 时的权重
+  default_avg_goals: 2.65             # 缺少赛事均值时的兜底场均总进球
+  clubelo_fallback:
+    home_field_advantage_elo: 54.0    # 现代欧洲主流联赛实证主场优势（由 65.0 校准至 54.0）
+    derby_home_advantage_elo: 52.0    # 德比主场优势（实证表明德比主场球迷助力依然很强）
+    elo_to_lambda_gamma: 0.76         # Elo 差值向期望进球映射斜率（由 0.55 校准至 0.76，消除强队低估）
+  espn_standings_elo:
+    ppg_slope: 60.0                   # 场均积分斜率（净胜球预测力显著高于易受运气干扰的积分）
+    gd_slope: 88.0                    # 场均净胜球斜率
+    shrink_games: 12.0                # 赛季初前 12 场向联赛基准平滑收缩，防小样本过拟合
+
+global_guardrails:
+  max_total_log_lambda_residual: 0.35 # 单队五维汇总对数残差硬上限
+  max_goals_matrix: 8                 # Dixon-Coles 计算 0..8 球比分矩阵
+
+dimensions:
+  # D1: 对手实力加权近期状态（实证：8场窗口 + 0.75 xG权重显著提升预测力）
+  d1_opponent_weighted_form:
+    recent_matches_n: 8
+    time_decay_alpha: 0.16
+    elo_sigmoid_min: 0.55
+    elo_sigmoid_span: 1.10
+    elo_sigmoid_scale: 160.0
+    xg_blend_weight: 0.75             # 无 xG 时自动降级为 0.0
+    early_red_card_discount: 0.65     # 红牌场次权重折扣
+    competition_weights:
+      LEAGUE_TIER1: 1.00
+      LEAGUE_TIER2: 0.95
+      UCL: 1.00
+      UEL_UECL: 0.90
+      DOMESTIC_CUP_LATE: 0.95
+      DOMESTIC_CUP_EARLY: 0.75
+    beta_residual_mode: 0.025         # 赔率先验模式（严格防重复计价，跑赢 Pinnacle 基准）
+    beta_full_baseline_mode: 0.26     # 无赔率降级模式（纯基本面核心提分项）
+    max_abs_residual: 0.14
+    post_thrashing_shock:             # 惨败(净负>=3)与大胜(净胜>=3)后次战心理冲击（基于12,755队次实证）
+      thrashing_gd_threshold: -3
+      demolition_gd_threshold: -4
+      big_win_gd_threshold: 3
+      strong_team_elo_threshold: 1730.0
+      unlucky_xg_margin: 1.2
+      bounce_back_delta_market: 0.026 # 积极反弹(强队/冤死局/新闻团结)对己方期望进球的残差增益
+      collapse_delta_market: -0.028   # 消极崩盘(3连败惨败/4+球血洗/新闻内讧)对己方攻防的负向冲击
+      big_win_cooloff_market: -0.016  # 上场大胜>=3球后的轻敌/市场过热温和回调
+      fallback_multiplier: 1.50
+      bounce_uvi_boost: 8.0
+      collapse_uvi_boost: 10.0
+      mixed_shock_uvi_boost: 6.0
+    break_decay:                      # 冬歇期断层衰减与休赛期预警（基于32,637场历史实证 + 24/25验证集消融校准）
+      enabled: true
+      normal_max_days: 10             # <=10天常规连踢：不衰减 (1.0x)
+      intl_break_max_days: 18         # 11~18天国际比赛日间歇：保持状态连贯，仅作轻微波动提示
+      winter_break_max_days: 45       # 19~45天冬歇期：实证旧状态预测力骤降且相对赔率为负噪音，精准衰减
+      intl_factor_market: 1.00
+      intl_factor_fallback: 1.00
+      winter_factor_market: 0.35
+      winter_factor_fallback: 0.75
+      summer_factor_market: 1.00      # >45天跨夏歇期保留上季末实力延续，通过 UVI 提示新季磨合高波动
+      summer_factor_fallback: 1.00
+      shock_cancel_days: 19           # 休战>=19天（冬歇/夏歇）自动清空过期惨败/大胜情绪冲击
+      inter_match_winter_gap_days: 19 # 相邻两场间隔>=19天判定为跨过冬歇期断层（绝不误伤正常一周一赛）
+      inter_match_summer_gap_days: 45
+      pre_winter_match_discount: 0.80 # 复赛第2~3场时，让新鲜复赛场次权重高于冬歇前老场次
+      pre_summer_match_discount: 1.00
+      intl_uvi_boost: 2.0
+      winter_uvi_boost: 4.0
+      summer_uvi_boost: 7.0
+
+  # D2: 核心球员状态与可用性
+  d2_key_players:
+    top_k_players: 5
+    recent_appearances_m: 5
+    min_minutes_per_appearance: 30
+    rating_weight: 0.65
+    production_weight: 0.35
+    availability_penalty:
+      CONFIRMED_XI: 0.0
+      PROBABLE: 0.0
+      DOUBTFUL: -0.35
+      OUT: -1.00
+      BENCHED: -1.00
+    long_term_absence_matches_threshold: 3
+    long_term_absence_market_discount: 0.70  # 连续缺阵 >= 3 场在赔率模式下折减 70%
+    beta_attack_residual: 0.06
+    beta_defense_residual: 0.06
+    beta_full_multiplier: 1.75
+    max_abs_residual_normal: 0.14
+    max_abs_residual_heavy_rotation: 0.22    # 官宣轮换 >= 5 名主力时放宽上限
+
+  # D3: 体能储备与赛程密集度（校准后避免联赛常规间隔过修正，保留欧战/杯赛密集赛程真实惩罚）
+  d3_fitness_congestion:
+    rest_days_penalty:
+      le_2: 4.5
+      eq_3: 2.8
+      eq_4: 1.0
+      between_5_10: 0.0
+      ge_14_rust: 0.4
+    matches_7d_extra_threshold: 2
+    matches_7d_per_extra_penalty: 2.5
+    matches_14d_extra_threshold: 4
+    matches_14d_per_extra_penalty: 1.2
+    extra_time_penalty: 1.8
+    long_haul_away_penalty: 1.0
+    default_prev_starter_overlap: 0.85
+    beta_attack: 0.0035
+    beta_defense: 0.0055
+    beta_full_multiplier: 1.65
+    max_abs_residual: 0.12
+
+  # D4: 历史交锋与死敌德比（区分市场先验与纯基本面，并对 Tier 3 实力悬殊死敌局启动失衡压缩）
+  d4_h2h_and_derby:
+    h2h_max_years: 5
+    h2h_max_matches: 8
+    h2h_year_decay: 0.45
+    bayesian_shrinkage_k: 4.0
+    beta_h2h_residual: 0.012
+    beta_h2h_full: 0.022
+    max_abs_h2h_residual: 0.05
+    cup_knockout_extra_rho: -0.02     # 淘汰赛谨慎节奏对低比分平局的微调
+    derby_market_scale: 0.25          # 市场先验下常规同级德比温和残差比例（防与市场重复计价）
+    derby_market_mismatch_scale: 0.72 # Tier 3 且强弱悬殊(|ln(λH/λA)|>=0.70，如跨级鲁尔德比)时的强压缩比例
+    derby_full_scale: 0.45            # 纯基本面降级模式常规德比压缩比例
+    derby_full_mismatch_scale: 0.85   # 纯基本面模式下 Tier 3 悬殊死敌压缩比例
+    derby_mismatch_log_gap_low: 0.45
+    derby_mismatch_log_gap_high: 0.95
+    derby_tiers:
+      0:
+        kappa_compression: 1.00
+        total_goals_eta: 1.00
+        delta_rho: 0.00
+        uvi_boost: 0
+      1:
+        kappa_compression: 0.90
+        total_goals_eta: 0.97
+        delta_rho: -0.03
+        uvi_boost: 8
+      2:
+        kappa_compression: 0.82
+        total_goals_eta: 0.94
+        delta_rho: -0.06
+        uvi_boost: 15
+      3:
+        kappa_compression: 0.72
+        total_goals_eta: 0.90
+        delta_rho: -0.10
+        uvi_boost: 22
+
+  # D5: 赛前实时网页舆情与事件催化
+  d5_news_catalyst:
+    lookback_days: 7
+    priority_window_hours: 72
+    max_articles_to_llm: 15
+    source_credibility:
+      A: 1.00
+      B: 0.70
+      C: 0.25
+    category_delta_caps:
+      HARD_NEGATIVE: [-0.09, 0.0]
+      HARD_POSITIVE: [0.0, 0.08]
+      PRESSURE_CATALYST: [-0.06, 0.06]
+      ROTATION_SIGNAL: [-0.10, 0.0]
+    max_abs_total_residual: 0.15
+    catalyst_entropy_temperature:
+      moderate_boost_threshold: 15    # 催化剂波动加分 >= 15 时启用概率温度平滑
+      high_boost_threshold: 22
+      tau_moderate: 1.08
+      tau_high: 1.15
+
+volatility_alert_uvi:
+  max_fatigue_cliff_points: 18
+  max_market_divergence_points: 20
+  market_divergence_multiplier: 150.0
+  max_uncertainty_points: 15
+  thresholds:
+    LOW: [0, 25]
+    MEDIUM: [26, 50]
+    HIGH: [51, 75]
+    EXTREME: [76, 100]
+
+calibration:
+  min_samples_for_tuning: 100
+  l2_prior_regularization: 0.05
+  time_series_splits: 5

@@ -1,0 +1,779 @@
+{
+  "model_artifact_path": "data/models/ml_bundle.joblib",
+  "artifact_size_kb": 943.5,
+  "timings_sec": {
+    "load_csvs": 99.85,
+    "extract_features": 4.76,
+    "eval_dixon_coles": 36.01,
+    "train_and_eval_ml": 17.04,
+    "total": 157.83
+  },
+  "dataset": {
+    "total_post_warmup": 39348,
+    "train_seasons": [
+      "1819",
+      "1920",
+      "2021",
+      "2122",
+      "2223",
+      "2324"
+    ],
+    "val_seasons": [
+      "2425"
+    ],
+    "test_seasons": [
+      "2526",
+      "2627"
+    ],
+    "n_train": 28039,
+    "n_val": 4598,
+    "n_test_all": 6711,
+    "n_test_core7": 3784,
+    "odds_coverage_pct": 99.92
+  },
+  "fusion_decisions": {
+    "market_fusion_wins": false,
+    "fundamental_fusion_wins": true
+  },
+  "track_market": {
+    "track": "market_with_odds",
+    "n_train": 28008,
+    "n_val": 4598,
+    "n_test_all": 6711,
+    "n_test_core7": 3784,
+    "hyperparams": {
+      "logreg_C": 0.002,
+      "lgb_1x2": {
+        "max_depth": 3,
+        "num_leaves": 7,
+        "min_child_samples": 250,
+        "best_iter": 247
+      },
+      "lgb_poisson_rho": -0.13,
+      "mlp": {
+        "hidden": [
+          64,
+          32
+        ],
+        "alpha": 5.0
+      }
+    },
+    "top_features_lgb": [
+      [
+        "mkt_p_a",
+        23733.3
+      ],
+      [
+        "mkt_p_h",
+        22025.0
+      ],
+      [
+        "mkt_logit_ha",
+        17624.7
+      ],
+      [
+        "mkt_entropy",
+        5310.5
+      ],
+      [
+        "mkt_p_d",
+        2967.0
+      ],
+      [
+        "mkt_lam_a",
+        2566.2
+      ],
+      [
+        "mkt_lam_h",
+        1299.1
+      ],
+      [
+        "mkt_logit_d",
+        1215.0
+      ],
+      [
+        "elo_vs_mkt_h",
+        676.5
+      ],
+      [
+        "away_ppg_recent",
+        615.7
+      ]
+    ],
+    "ml_only_weights": {
+      "logreg": 0.5211,
+      "lgb_1x2": 0.0,
+      "lgb_poisson": 0.0,
+      "mlp": 0.4789
+    },
+    "blend_weights": {
+      "formula": 0.1963,
+      "logreg": 0.4205,
+      "lgb_1x2": 0.0,
+      "lgb_poisson": 0.0,
+      "mlp": 0.3832
+    },
+    "blend_temperature": 0.9902,
+    "val_metrics": {
+      "dixon_coles_formula": {
+        "n": 4598,
+        "log_loss": 0.98919,
+        "brier": 0.5908,
+        "acc": 0.50957,
+        "ece": 0.00716,
+        "bss": 0.0
+      },
+      "logistic_regression": {
+        "n": 4598,
+        "log_loss": 0.98852,
+        "brier": 0.59032,
+        "acc": 0.50979,
+        "ece": 0.01088,
+        "bss": 0.0
+      },
+      "lightgbm_1x2": {
+        "n": 4598,
+        "log_loss": 0.98992,
+        "brier": 0.59129,
+        "acc": 0.50913,
+        "ece": 0.00888,
+        "bss": 0.0
+      },
+      "lightgbm_poisson_dc": {
+        "n": 4598,
+        "log_loss": 0.99045,
+        "brier": 0.59149,
+        "acc": 0.51087,
+        "ece": 0.01128,
+        "bss": 0.0
+      },
+      "mlp_neural_net": {
+        "n": 4598,
+        "log_loss": 0.98863,
+        "brier": 0.59032,
+        "acc": 0.51327,
+        "ece": 0.01019,
+        "bss": 0.0
+      },
+      "ml_ensemble_only": {
+        "n": 4598,
+        "log_loss": 0.98804,
+        "brier": 0.58999,
+        "acc": 0.51261,
+        "ece": 0.01112,
+        "bss": 0.0
+      },
+      "formula_plus_ml_fusion": {
+        "n": 4598,
+        "log_loss": 0.98797,
+        "brier": 0.58999,
+        "acc": 0.5124,
+        "ece": 0.01065,
+        "bss": 0.0
+      }
+    },
+    "test_all_metrics": {
+      "market_prior": {
+        "n": 6711,
+        "log_loss": 0.9975,
+        "brier": 0.59615,
+        "acc": 0.50782,
+        "ece": 0.0094,
+        "bss": 0.0
+      },
+      "dixon_coles_formula": {
+        "n": 6711,
+        "log_loss": 0.99704,
+        "brier": 0.59604,
+        "acc": 0.50812,
+        "ece": 0.00653,
+        "bss": 0.00019
+      },
+      "logistic_regression": {
+        "n": 6711,
+        "log_loss": 0.99872,
+        "brier": 0.59683,
+        "acc": 0.50708,
+        "ece": 0.00445,
+        "bss": -0.00113
+      },
+      "lightgbm_1x2": {
+        "n": 6711,
+        "log_loss": 0.9989,
+        "brier": 0.59694,
+        "acc": 0.50708,
+        "ece": 0.00376,
+        "bss": -0.00132
+      },
+      "lightgbm_poisson_dc": {
+        "n": 6711,
+        "log_loss": 0.99874,
+        "brier": 0.59702,
+        "acc": 0.50499,
+        "ece": 0.00758,
+        "bss": -0.00146
+      },
+      "mlp_neural_net": {
+        "n": 6711,
+        "log_loss": 0.99841,
+        "brier": 0.59662,
+        "acc": 0.51036,
+        "ece": 0.00995,
+        "bss": -0.00079
+      },
+      "ml_ensemble_only": {
+        "n": 6711,
+        "log_loss": 0.99791,
+        "brier": 0.59631,
+        "acc": 0.5114,
+        "ece": 0.00664,
+        "bss": -0.00027
+      },
+      "formula_plus_ml_fusion": {
+        "n": 6711,
+        "log_loss": 0.9974,
+        "brier": 0.59606,
+        "acc": 0.51036,
+        "ece": 0.00628,
+        "bss": 0.00015
+      }
+    },
+    "test_core7_metrics": {
+      "market_prior": {
+        "n": 3784,
+        "log_loss": 0.99691,
+        "brier": 0.59571,
+        "acc": 0.51559,
+        "ece": 0.01093,
+        "bss": 0.0
+      },
+      "dixon_coles_formula": {
+        "n": 3784,
+        "log_loss": 0.99634,
+        "brier": 0.59552,
+        "acc": 0.5148,
+        "ece": 0.00936,
+        "bss": 0.00031
+      },
+      "logistic_regression": {
+        "n": 3784,
+        "log_loss": 0.99759,
+        "brier": 0.59581,
+        "acc": 0.51903,
+        "ece": 0.00873,
+        "bss": -0.00017
+      },
+      "lightgbm_1x2": {
+        "n": 3784,
+        "log_loss": 0.9986,
+        "brier": 0.59644,
+        "acc": 0.51691,
+        "ece": 0.00849,
+        "bss": -0.00122
+      },
+      "lightgbm_poisson_dc": {
+        "n": 3784,
+        "log_loss": 0.99772,
+        "brier": 0.59617,
+        "acc": 0.51321,
+        "ece": 0.01011,
+        "bss": -0.00077
+      },
+      "mlp_neural_net": {
+        "n": 3784,
+        "log_loss": 0.99798,
+        "brier": 0.59616,
+        "acc": 0.51771,
+        "ece": 0.00824,
+        "bss": -0.00075
+      },
+      "ml_ensemble_only": {
+        "n": 3784,
+        "log_loss": 0.99719,
+        "brier": 0.59561,
+        "acc": 0.52008,
+        "ece": 0.00755,
+        "bss": 0.00016
+      },
+      "formula_plus_ml_fusion": {
+        "n": 3784,
+        "log_loss": 0.99669,
+        "brier": 0.59539,
+        "acc": 0.5185,
+        "ece": 0.00737,
+        "bss": 0.00053
+      }
+    },
+    "sig_vs_formula": {
+      "logistic_regression": {
+        "delta_ll": 0.00168,
+        "ll_ci_lo": -0.00031,
+        "ll_ci_hi": 0.00354,
+        "p_value_ll": 0.102,
+        "delta_brier": 0.00079,
+        "brier_ci_lo": -0.00047,
+        "brier_ci_hi": 0.00193,
+        "p_value_brier": 0.207
+      },
+      "lightgbm_1x2": {
+        "delta_ll": 0.00186,
+        "ll_ci_lo": -9e-05,
+        "ll_ci_hi": 0.00366,
+        "p_value_ll": 0.062,
+        "delta_brier": 0.0009,
+        "brier_ci_lo": -0.00028,
+        "brier_ci_hi": 0.00198,
+        "p_value_brier": 0.142
+      },
+      "lightgbm_poisson_dc": {
+        "delta_ll": 0.0017,
+        "ll_ci_lo": 0.00022,
+        "ll_ci_hi": 0.00306,
+        "p_value_ll": 0.026,
+        "delta_brier": 0.00098,
+        "brier_ci_lo": 0.0,
+        "brier_ci_hi": 0.00187,
+        "p_value_brier": 0.05
+      },
+      "mlp_neural_net": {
+        "delta_ll": 0.00137,
+        "ll_ci_lo": -0.00056,
+        "ll_ci_hi": 0.00314,
+        "p_value_ll": 0.173,
+        "delta_brier": 0.00058,
+        "brier_ci_lo": -0.00066,
+        "brier_ci_hi": 0.00177,
+        "p_value_brier": 0.354
+      },
+      "ml_ensemble_only": {
+        "delta_ll": 0.00087,
+        "ll_ci_lo": -0.0009,
+        "ll_ci_hi": 0.00244,
+        "p_value_ll": 0.336,
+        "delta_brier": 0.00028,
+        "brier_ci_lo": -0.00083,
+        "brier_ci_hi": 0.0013,
+        "p_value_brier": 0.618
+      },
+      "formula_plus_ml_fusion": {
+        "delta_ll": 0.00036,
+        "ll_ci_lo": -0.00109,
+        "ll_ci_hi": 0.00164,
+        "p_value_ll": 0.635,
+        "delta_brier": 2e-05,
+        "brier_ci_lo": -0.00091,
+        "brier_ci_hi": 0.00087,
+        "p_value_brier": 0.982
+      }
+    },
+    "sig_vs_market": {
+      "dixon_coles_formula": {
+        "delta_ll": -0.00046,
+        "ll_ci_lo": -0.00111,
+        "ll_ci_hi": 0.00018,
+        "p_value_ll": 0.163,
+        "delta_brier": -0.00011,
+        "brier_ci_lo": -0.00047,
+        "brier_ci_hi": 0.00025,
+        "p_value_brier": 0.552
+      },
+      "logistic_regression": {
+        "delta_ll": 0.00122,
+        "ll_ci_lo": -0.00086,
+        "ll_ci_hi": 0.00315,
+        "p_value_ll": 0.239,
+        "delta_brier": 0.00068,
+        "brier_ci_lo": -0.00056,
+        "brier_ci_hi": 0.00184,
+        "p_value_brier": 0.283
+      },
+      "lightgbm_1x2": {
+        "delta_ll": 0.0014,
+        "ll_ci_lo": -0.00043,
+        "ll_ci_hi": 0.00317,
+        "p_value_ll": 0.137,
+        "delta_brier": 0.00079,
+        "brier_ci_lo": -0.00038,
+        "brier_ci_hi": 0.0019,
+        "p_value_brier": 0.194
+      },
+      "lightgbm_poisson_dc": {
+        "delta_ll": 0.00124,
+        "ll_ci_lo": -0.00035,
+        "ll_ci_hi": 0.00276,
+        "p_value_ll": 0.129,
+        "delta_brier": 0.00087,
+        "brier_ci_lo": -0.00012,
+        "brier_ci_hi": 0.00184,
+        "p_value_brier": 0.092
+      },
+      "mlp_neural_net": {
+        "delta_ll": 0.00091,
+        "ll_ci_lo": -0.00096,
+        "ll_ci_hi": 0.00267,
+        "p_value_ll": 0.355,
+        "delta_brier": 0.00047,
+        "brier_ci_lo": -0.00072,
+        "brier_ci_hi": 0.00155,
+        "p_value_brier": 0.449
+      },
+      "ml_ensemble_only": {
+        "delta_ll": 0.00041,
+        "ll_ci_lo": -0.00137,
+        "ll_ci_hi": 0.00203,
+        "p_value_ll": 0.648,
+        "delta_brier": 0.00016,
+        "brier_ci_lo": -0.00093,
+        "brier_ci_hi": 0.00119,
+        "p_value_brier": 0.784
+      },
+      "formula_plus_ml_fusion": {
+        "delta_ll": -0.0001,
+        "ll_ci_lo": -0.00158,
+        "ll_ci_hi": 0.00127,
+        "p_value_ll": 0.854,
+        "delta_brier": -9e-05,
+        "brier_ci_lo": -0.00101,
+        "brier_ci_hi": 0.00076,
+        "p_value_brier": 0.818
+      }
+    },
+    "sig_core7_vs_formula": {
+      "delta_ll": 0.00035,
+      "ll_ci_lo": -0.00138,
+      "ll_ci_hi": 0.00226,
+      "p_value_ll": 0.728,
+      "delta_brier": -0.00013,
+      "brier_ci_lo": -0.0013,
+      "brier_ci_hi": 0.00113,
+      "p_value_brier": 0.858
+    }
+  },
+  "track_fundamental": {
+    "track": "fundamental_no_odds",
+    "n_train": 28039,
+    "n_val": 4598,
+    "n_test_all": 6711,
+    "n_test_core7": 3784,
+    "hyperparams": {
+      "logreg_C": 0.002,
+      "lgb_1x2": {
+        "max_depth": 3,
+        "num_leaves": 7,
+        "min_child_samples": 120,
+        "best_iter": 338
+      },
+      "lgb_poisson_rho": -0.11,
+      "mlp": {
+        "hidden": [
+          32,
+          16
+        ],
+        "alpha": 4.0
+      }
+    },
+    "top_features_lgb": [
+      [
+        "elo_diff",
+        26311.4
+      ],
+      [
+        "elo_expected_home",
+        18214.8
+      ],
+      [
+        "abs_elo_diff",
+        10315.0
+      ],
+      [
+        "home_xgf_avg",
+        2529.1
+      ],
+      [
+        "away_xgf_avg",
+        2356.6
+      ],
+      [
+        "away_elo",
+        2164.0
+      ],
+      [
+        "home_elo",
+        1865.7
+      ],
+      [
+        "d1_net_diff",
+        1844.3
+      ],
+      [
+        "away_xga_avg",
+        1829.0
+      ],
+      [
+        "home_xga_avg",
+        1747.4
+      ]
+    ],
+    "ml_only_weights": {
+      "logreg": 0.3407,
+      "lgb_1x2": 0.1193,
+      "lgb_poisson": 0.0537,
+      "mlp": 0.4863
+    },
+    "blend_weights": {
+      "formula": 0.0,
+      "logreg": 0.2427,
+      "lgb_1x2": 0.0548,
+      "lgb_poisson": 0.1264,
+      "mlp": 0.5761
+    },
+    "blend_temperature": 0.9488,
+    "val_metrics": {
+      "dixon_coles_formula": {
+        "n": 4598,
+        "log_loss": 1.00841,
+        "brier": 0.6036,
+        "acc": 0.49804,
+        "ece": 0.00536,
+        "bss": 0.0
+      },
+      "logistic_regression": {
+        "n": 4598,
+        "log_loss": 1.00493,
+        "brier": 0.60104,
+        "acc": 0.50326,
+        "ece": 0.00514,
+        "bss": 0.0
+      },
+      "lightgbm_1x2": {
+        "n": 4598,
+        "log_loss": 1.0062,
+        "brier": 0.60208,
+        "acc": 0.49761,
+        "ece": 0.00672,
+        "bss": 0.0
+      },
+      "lightgbm_poisson_dc": {
+        "n": 4598,
+        "log_loss": 1.00587,
+        "brier": 0.60197,
+        "acc": 0.49957,
+        "ece": 0.00623,
+        "bss": 0.0
+      },
+      "mlp_neural_net": {
+        "n": 4598,
+        "log_loss": 1.00456,
+        "brier": 0.60088,
+        "acc": 0.5037,
+        "ece": 0.0088,
+        "bss": 0.0
+      },
+      "ml_ensemble_only": {
+        "n": 4598,
+        "log_loss": 1.00401,
+        "brier": 0.60056,
+        "acc": 0.50348,
+        "ece": 0.0066,
+        "bss": 0.0
+      },
+      "formula_plus_ml_fusion": {
+        "n": 4598,
+        "log_loss": 1.00384,
+        "brier": 0.60049,
+        "acc": 0.5037,
+        "ece": 0.00466,
+        "bss": 0.0
+      }
+    },
+    "test_all_metrics": {
+      "dixon_coles_formula": {
+        "n": 6711,
+        "log_loss": 1.01434,
+        "brier": 0.60768,
+        "acc": 0.48875,
+        "ece": 0.00576,
+        "bss": 0.0
+      },
+      "logistic_regression": {
+        "n": 6711,
+        "log_loss": 1.01292,
+        "brier": 0.60643,
+        "acc": 0.49173,
+        "ece": 0.01019,
+        "bss": 0.00205
+      },
+      "lightgbm_1x2": {
+        "n": 6711,
+        "log_loss": 1.01342,
+        "brier": 0.60657,
+        "acc": 0.49158,
+        "ece": 0.00687,
+        "bss": 0.00182
+      },
+      "lightgbm_poisson_dc": {
+        "n": 6711,
+        "log_loss": 1.01281,
+        "brier": 0.6064,
+        "acc": 0.48935,
+        "ece": 0.00516,
+        "bss": 0.0021
+      },
+      "mlp_neural_net": {
+        "n": 6711,
+        "log_loss": 1.01157,
+        "brier": 0.60555,
+        "acc": 0.49188,
+        "ece": 0.00943,
+        "bss": 0.0035
+      },
+      "ml_ensemble_only": {
+        "n": 6711,
+        "log_loss": 1.0114,
+        "brier": 0.60547,
+        "acc": 0.49262,
+        "ece": 0.00687,
+        "bss": 0.00363
+      },
+      "formula_plus_ml_fusion": {
+        "n": 6711,
+        "log_loss": 1.01122,
+        "brier": 0.60539,
+        "acc": 0.49203,
+        "ece": 0.00893,
+        "bss": 0.00377
+      }
+    },
+    "test_core7_metrics": {
+      "dixon_coles_formula": {
+        "n": 3784,
+        "log_loss": 1.01426,
+        "brier": 0.60738,
+        "acc": 0.49577,
+        "ece": 0.00311,
+        "bss": 0.0
+      },
+      "logistic_regression": {
+        "n": 3784,
+        "log_loss": 1.01153,
+        "brier": 0.60509,
+        "acc": 0.50026,
+        "ece": 0.00374,
+        "bss": 0.00376
+      },
+      "lightgbm_1x2": {
+        "n": 3784,
+        "log_loss": 1.01361,
+        "brier": 0.60632,
+        "acc": 0.49894,
+        "ece": 0.00591,
+        "bss": 0.00173
+      },
+      "lightgbm_poisson_dc": {
+        "n": 3784,
+        "log_loss": 1.01254,
+        "brier": 0.60581,
+        "acc": 0.4963,
+        "ece": 0.00407,
+        "bss": 0.00258
+      },
+      "mlp_neural_net": {
+        "n": 3784,
+        "log_loss": 1.01084,
+        "brier": 0.60464,
+        "acc": 0.49683,
+        "ece": 0.00755,
+        "bss": 0.0045
+      },
+      "ml_ensemble_only": {
+        "n": 3784,
+        "log_loss": 1.01064,
+        "brier": 0.60455,
+        "acc": 0.49974,
+        "ece": 0.00526,
+        "bss": 0.00466
+      },
+      "formula_plus_ml_fusion": {
+        "n": 3784,
+        "log_loss": 1.01065,
+        "brier": 0.60455,
+        "acc": 0.49868,
+        "ece": 0.00702,
+        "bss": 0.00466
+      }
+    },
+    "sig_vs_formula": {
+      "logistic_regression": {
+        "delta_ll": -0.00142,
+        "ll_ci_lo": -0.00383,
+        "ll_ci_hi": 0.00095,
+        "p_value_ll": 0.243,
+        "delta_brier": -0.00125,
+        "brier_ci_lo": -0.00279,
+        "brier_ci_hi": 0.00027,
+        "p_value_brier": 0.123
+      },
+      "lightgbm_1x2": {
+        "delta_ll": -0.00092,
+        "ll_ci_lo": -0.00368,
+        "ll_ci_hi": 0.00179,
+        "p_value_ll": 0.488,
+        "delta_brier": -0.00111,
+        "brier_ci_lo": -0.00287,
+        "brier_ci_hi": 0.00069,
+        "p_value_brier": 0.196
+      },
+      "lightgbm_poisson_dc": {
+        "delta_ll": -0.00154,
+        "ll_ci_lo": -0.00384,
+        "ll_ci_hi": 0.00065,
+        "p_value_ll": 0.164,
+        "delta_brier": -0.00128,
+        "brier_ci_lo": -0.00281,
+        "brier_ci_hi": 0.00021,
+        "p_value_brier": 0.092
+      },
+      "mlp_neural_net": {
+        "delta_ll": -0.00277,
+        "ll_ci_lo": -0.00511,
+        "ll_ci_hi": -0.00057,
+        "p_value_ll": 0.018,
+        "delta_brier": -0.00213,
+        "brier_ci_lo": -0.00365,
+        "brier_ci_hi": -0.00068,
+        "p_value_brier": 0.003
+      },
+      "ml_ensemble_only": {
+        "delta_ll": -0.00294,
+        "ll_ci_lo": -0.00509,
+        "ll_ci_hi": -0.00085,
+        "p_value_ll": 0.006,
+        "delta_brier": -0.00221,
+        "brier_ci_lo": -0.0036,
+        "brier_ci_hi": -0.00082,
+        "p_value_brier": 0.003
+      },
+      "formula_plus_ml_fusion": {
+        "delta_ll": -0.00313,
+        "ll_ci_lo": -0.00534,
+        "ll_ci_hi": -0.00099,
+        "p_value_ll": 0.006,
+        "delta_brier": -0.00229,
+        "brier_ci_lo": -0.00374,
+        "brier_ci_hi": -0.00085,
+        "p_value_brier": 0.004
+      }
+    },
+    "sig_vs_market": {},
+    "sig_core7_vs_formula": {
+      "delta_ll": -0.00362,
+      "ll_ci_lo": -0.00648,
+      "ll_ci_hi": -0.00064,
+      "p_value_ll": 0.019,
+      "delta_brier": -0.00283,
+      "brier_ci_lo": -0.00482,
+      "brier_ci_hi": -0.00081,
+      "p_value_brier": 0.006
+    }
+  }
+}

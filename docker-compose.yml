@@ -1,0 +1,13 @@
+services:
+  football-predictor:
+    build: .
+    container_name: football-predictor
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped

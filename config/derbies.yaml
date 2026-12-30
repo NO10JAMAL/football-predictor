@@ -1,0 +1,198 @@
+# 欧洲主流死敌与德比知识库 (种子文件 v1.0)
+# tier 烈度说明:
+#   3 = 极端血仇 / 历史宿敌（即使跨级别实力悬殊也会显著压缩差距并抬升平局/冷门）
+#   2 = 强同城德比 / 豪门宿敌
+#   1 = 常规同城 / 区域德比
+
+derbies:
+  # ==================== 德国 ====================
+  - derby_id: "revierderby"
+    name: "鲁尔区德比 (Revierderby)"
+    tier: 3
+    teams: ["schalke_04", "borussia_dortmund"]
+    aliases:
+      schalke_04: ["Schalke 04", "FC Schalke 04", "沙尔克", "沙尔克04"]
+      borussia_dortmund: ["Borussia Dortmund", "BVB", "Dortmund", "多特蒙德", "多特"]
+    notes: "德国最著名的死敌德比之一，跨级别相遇时弱方对抗烈度与主场压制力常大幅超出纸面实力。"
+
+  - derby_id: "der_klassiker"
+    name: "德国国家德比 (Der Klassiker)"
+    tier: 2
+    teams: ["bayern_munich", "borussia_dortmund"]
+    aliases:
+      bayern_munich: ["Bayern Munich", "FC Bayern", "拜仁慕尼黑", "拜仁"]
+      borussia_dortmund: ["Borussia Dortmund", "BVB", "多特蒙德", "多特"]
+
+  - derby_id: "nordderby"
+    name: "德国北方德比 (Nordderby)"
+    tier: 3
+    teams: ["hamburger_sv", "werder_bremen"]
+    aliases:
+      hamburger_sv: ["Hamburger SV", "HSV", "汉堡"]
+      werder_bremen: ["Werder Bremen", "云达不莱梅", "不莱梅"]
+
+  - derby_id: "hamburg_derby"
+    name: "汉堡同城德比"
+    tier: 3
+    teams: ["hamburger_sv", "fc_st_pauli"]
+    aliases:
+      hamburger_sv: ["Hamburger SV", "HSV", "汉堡"]
+      fc_st_pauli: ["FC St. Pauli", "St. Pauli", "圣保利"]
+
+  # ==================== 英格兰 ====================
+  - derby_id: "north_west_derby"
+    name: "英格兰双红会 (North-West Derby)"
+    tier: 3
+    teams: ["manchester_united", "liverpool"]
+    aliases:
+      manchester_united: ["Manchester United", "Man Utd", "Man United", "曼联"]
+      liverpool: ["Liverpool", "利物浦"]
+    notes: "无论双方积分榜差距多大，双红会普遍具备极高战意与冷门催化剂属性。"
+
+  - derby_id: "manchester_derby"
+    name: "曼彻斯特德比 (Manchester Derby)"
+    tier: 2
+    teams: ["manchester_united", "manchester_city"]
+    aliases:
+      manchester_united: ["Manchester United", "Man Utd", "曼联"]
+      manchester_city: ["Manchester City", "Man City", "曼城"]
+
+  - derby_id: "north_london_derby"
+    name: "北伦敦德比 (North London Derby)"
+    tier: 3
+    teams: ["arsenal", "tottenham_hotspur"]
+    aliases:
+      arsenal: ["Arsenal", "阿森纳"]
+      tottenham_hotspur: ["Tottenham Hotspur", "Tottenham", "Spurs", "热刺", "托特纳姆热刺"]
+
+  - derby_id: "merseyside_derby"
+    name: "默西塞德德比 (Merseyside Derby)"
+    tier: 3
+    teams: ["liverpool", "everton"]
+    aliases:
+      liverpool: ["Liverpool", "利物浦"]
+      everton: ["Everton", "埃弗顿"]
+    notes: "英超历史上红牌最多、埃弗顿主场死磕平局/爆冷频发。"
+
+  - derby_id: "tyne_wear_derby"
+    name: "泰恩-威尔德比 (Tyne-Wear Derby)"
+    tier: 3
+    teams: ["newcastle_united", "sunderland"]
+    aliases:
+      newcastle_united: ["Newcastle United", "Newcastle", "纽卡斯尔", "纽卡"]
+      sunderland: ["Sunderland", "桑德兰"]
+
+  - derby_id: "second_city_derby"
+    name: "伯明翰同城德比"
+    tier: 2
+    teams: ["aston_villa", "birmingham_city"]
+    aliases:
+      aston_villa: ["Aston Villa", "阿斯顿维拉", "维拉"]
+      birmingham_city: ["Birmingham City", "伯明翰"]
+
+  # ==================== 西班牙 ====================
+  - derby_id: "el_clasico"
+    name: "西班牙国家德比 (El Clasico)"
+    tier: 3
+    teams: ["real_madrid", "fc_barcelona"]
+    aliases:
+      real_madrid: ["Real Madrid", "皇家马德里", "皇马"]
+      fc_barcelona: ["FC Barcelona", "Barcelona", "巴塞罗那", "巴萨"]
+
+  - derby_id: "madrid_derby"
+    name: "马德里德比 (El Derbi Madrileno)"
+    tier: 2
+    teams: ["real_madrid", "atletico_madrid"]
+    aliases:
+      real_madrid: ["Real Madrid", "皇马"]
+      atletico_madrid: ["Atletico Madrid", "马德里竞技", "马竞"]
+
+  - derby_id: "seville_derby"
+    name: "塞维利亚德比 (El Gran Derbi)"
+    tier: 3
+    teams: ["sevilla", "real_betis"]
+    aliases:
+      sevilla: ["Sevilla", "塞维利亚"]
+      real_betis: ["Real Betis", "Betis", "皇家贝蒂斯", "贝蒂斯"]
+
+  - derby_id: "basque_derby"
+    name: "巴斯克德比 (Basque Derby)"
+    tier: 2
+    teams: ["athletic_bilbao", "real_sociedad"]
+    aliases:
+      athletic_bilbao: ["Athletic Bilbao", "Athletic Club", "毕尔巴鄂竞技", "毕尔巴鄂"]
+      real_sociedad: ["Real Sociedad", "皇家社会"]
+
+  - derby_id: "barcelona_derby"
+    name: "加泰罗尼亚德比"
+    tier: 2
+    teams: ["fc_barcelona", "espanyol"]
+    aliases:
+      fc_barcelona: ["FC Barcelona", "Barcelona", "巴萨"]
+      espanyol: ["Espanyol", "西班牙人"]
+
+  # ==================== 意大利 ====================
+  - derby_id: "derby_della_madonnina"
+    name: "米兰德比 (Derby della Madonnina)"
+    tier: 3
+    teams: ["ac_milan", "inter_milan"]
+    aliases:
+      ac_milan: ["AC Milan", "Milan", "AC米兰", "米兰"]
+      inter_milan: ["Inter Milan", "Inter", "国际米兰", "国米"]
+
+  - derby_id: "derby_d_italia"
+    name: "意大利国家德比 (Derby d'Italia)"
+    tier: 3
+    teams: ["juventus", "inter_milan"]
+    aliases:
+      juventus: ["Juventus", "尤文图斯", "尤文"]
+      inter_milan: ["Inter Milan", "Inter", "国际米兰", "国米"]
+
+  - derby_id: "derby_della_capitale"
+    name: "罗马德比 (Derby della Capitale)"
+    tier: 3
+    teams: ["as_roma", "lazio"]
+    aliases:
+      as_roma: ["AS Roma", "Roma", "罗马"]
+      lazio: ["Lazio", "SS Lazio", "拉齐奥"]
+
+  - derby_id: "derby_della_mole"
+    name: "都灵德比 (Derby della Mole)"
+    tier: 2
+    teams: ["juventus", "torino"]
+    aliases:
+      juventus: ["Juventus", "尤文图斯", "尤文"]
+      torino: ["Torino", "都灵"]
+
+  # ==================== 法国与欧洲其他顶级死敌 ====================
+  - derby_id: "le_classique"
+    name: "法国国家德比 (Le Classique)"
+    tier: 3
+    teams: ["paris_saint_germain", "olympique_marseille"]
+    aliases:
+      paris_saint_germain: ["Paris Saint-Germain", "PSG", "巴黎圣日耳曼", "大巴黎"]
+      olympique_marseille: ["Olympique de Marseille", "Marseille", "马赛"]
+
+  - derby_id: "old_firm"
+    name: "苏格兰老字号德比 (Old Firm)"
+    tier: 3
+    teams: ["celtic", "rangers"]
+    aliases:
+      celtic: ["Celtic", "凯尔特人"]
+      rangers: ["Rangers", "流浪者", "格拉斯哥流浪者"]
+
+  - derby_id: "de_klassieker"
+    name: "荷兰国家德比 (De Klassieker)"
+    tier: 3
+    teams: ["ajax", "feyenoord"]
+    aliases:
+      ajax: ["Ajax", "阿贾克斯"]
+      feyenoord: ["Feyenoord", "费耶诺德"]
+
+  - derby_id: "lisbon_derby"
+    name: "里斯本德比 (Derby de Lisboa)"
+    tier: 3
+    teams: ["benfica", "sporting_cp"]
+    aliases:
+      benfica: ["Benfica", "本菲卡"]
+      sporting_cp: ["Sporting CP", "Sporting Lisbon", "葡萄牙体育", "里斯本竞技"]

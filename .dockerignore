@@ -1,0 +1,16 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+.env
+.env.local
+AGENTS.md
+progress.md
+history.md
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/historical_csv
+data/models/evolution_history.json
+data/models/*.candidate.joblib
