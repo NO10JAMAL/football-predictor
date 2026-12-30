@@ -10,8 +10,14 @@ import math
 from typing import Any
 
 from football_predictor.adapters.football_api import ESPN_LEAGUE_SLUGS
-from football_predictor.domain.schemas import CanonicalMatchContext, TeamContext
-from football_predictor.domain.team_resolver import TeamIdentity, TeamResolver
+from football_predictor.domain.schemas import CanonicalMatchContext, CompetitionType, TeamContext
+from football_predictor.domain.team_resolver import (
+    TeamIdentity,
+    TeamResolver,
+    score_team_name_match,
+    team_name_matches,
+)
+from football_predictor.interfaces.web.tactical_preview import build_tactical_preview
 from football_predictor.storage.sqlite_repo import SQLiteRepository
 
 # Curated fallback (espn_id, primary_hex, alt_hex, abbr, home_stadium)
@@ -60,8 +66,10 @@ KNOWN_CLUB_VISUALS: dict[str, tuple[int, str, str, str, str]] = {
     "fc_koln": (122, "#C81E26", "#2B3238", "KOE", "莱茵能源球场"),
     # La Liga
     "real_madrid": (86, "#1E3566", "#A88424", "RMA", "伯纳乌球场 · Santiago Bernabéu"),
+    "fc_barcelona": (83, "#A31942", "#174285", "BAR", "诺坎普球场 · Spotify Camp Nou"),
     "barcelona": (83, "#A31942", "#174285", "BAR", "诺坎普球场 · Spotify Camp Nou"),
     "atletico_madrid": (1068, "#C5222C", "#1F3768", "ATM", "大都会球场"),
+    "rayo_vallecano": (101, "#C81E26", "#232528", "RAY", "巴列卡斯球场"),
     "athletic_bilbao": (93, "#C81E26", "#232528", "ATH", "圣马梅斯球场"),
     "real_sociedad": (89, "#155799", "#1B3A5C", "RSO", "阿诺埃塔球场"),
     "villarreal": (102, "#C49514", "#1A4273", "VIL", "陶瓷球场"),
@@ -167,39 +175,44 @@ def _espn_logo_url(espn_id: int | str) -> str:
 
 def _find_cached_espn_team(
     repo: SQLiteRepository | None,
-    display_en: str,
+    identity: TeamIdentity,
     league_code: str,
 ) -> dict[str, Any] | None:
-    """Zero-latency lookup in already-cached espn:teams_list SQLite entries."""
-    if repo is None or not display_en:
+    """Zero-latency lookup in already-cached espn:teams_list SQLite entries (accent-safe & collision-proof)."""
+    if repo is None:
         return None
     slug = ESPN_LEAGUE_SLUGS.get(league_code)
     slugs = [slug] if slug else ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1"]
-    target = display_en.strip().lower()
     for s in slugs:
         if not s:
             continue
         data = repo.cache_get(f"espn:teams_list:{s}", allow_stale=True)
         if not isinstance(data, dict):
             continue
+        best_score = 0
+        best_tm: dict[str, Any] | None = None
         for sp in data.get("sports") or []:
             for lg in sp.get("leagues") or []:
                 for item in lg.get("teams") or []:
                     tm = item.get("team") or {}
-                    names = [
-                        str(tm.get("displayName", "")).lower(),
-                        str(tm.get("shortDisplayName", "")).lower(),
-                        str(tm.get("name", "")).lower(),
+                    cands = [
+                        str(tm.get("displayName", "")),
+                        str(tm.get("shortDisplayName", "")),
+                        str(tm.get("name", "")),
                     ]
-                    if any(n and (target in n or n in target) for n in names):
-                        return tm
+                    sc = score_team_name_match(cands, identity)
+                    if sc > best_score:
+                        best_score = sc
+                        best_tm = tm
+        if best_tm is not None and best_score >= 75:
+            return best_tm
     return None
 
 
 def _find_cached_upcoming_event(
     repo: SQLiteRepository | None,
-    home_en: str,
-    away_en: str,
+    home: TeamIdentity,
+    away: TeamIdentity,
     competition_code: str,
 ) -> dict[str, Any] | None:
     """Check cached espn:upcoming_raw_events for venue, kickoff time, and live logos."""
@@ -207,8 +220,6 @@ def _find_cached_upcoming_event(
         return None
     slug = ESPN_LEAGUE_SLUGS.get(competition_code)
     slugs = [slug] if slug else ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions"]
-    h_low = home_en.strip().lower()
-    a_low = away_en.strip().lower()
     for s in slugs:
         if not s:
             continue
@@ -226,9 +237,9 @@ def _find_cached_upcoming_event(
             ac = next((c for c in competitors if c.get("homeAway") == "away"), None)
             if not hc or not ac:
                 continue
-            hn = str(hc.get("team", {}).get("displayName", "")).lower()
-            an = str(ac.get("team", {}).get("displayName", "")).lower()
-            if (h_low in hn or hn in h_low) and (a_low in an or an in a_low):
+            hn = str(hc.get("team", {}).get("displayName", ""))
+            an = str(ac.get("team", {}).get("displayName", ""))
+            if team_name_matches(hn, home) and team_name_matches(an, away):
                 return ev
     return None
 
@@ -242,10 +253,18 @@ def resolve_team_visual(
     live_color: str | None = None,
     live_alt_color: str | None = None,
     is_home: bool = True,
+    identity: TeamIdentity | None = None,
 ) -> dict[str, str | None]:
     """Return logo URL, primary kit color, alt color, short abbr, and home stadium."""
     known = KNOWN_CLUB_VISUALS.get(team_id)
-    cached_tm = None if (live_logo and live_color) else _find_cached_espn_team(repo, display_en, league_code)
+    ident = identity or TeamIdentity(
+        team_id=team_id,
+        display_zh=display_en,
+        display_en=display_en,
+        clubelo_name=display_en,
+        league_code=league_code,
+    )
+    cached_tm = None if (live_logo and live_color) else _find_cached_espn_team(repo, ident, league_code)
 
     logo = live_logo
     if not logo and cached_tm:
@@ -282,7 +301,15 @@ def resolve_team_visual(
 
 
 def _extract_recent_form(team: TeamContext) -> list[dict[str, Any]]:
-    """Extract latest 5 completed matches as W/D/L dots with compact tooltip info."""
+    """Extract latest 5 completed official matches as W/D/L dots with compact tooltip info."""
+    comp_zh = {
+        CompetitionType.LEAGUE_TIER1: "联赛",
+        CompetitionType.LEAGUE_TIER2: "次级联赛",
+        CompetitionType.UCL: "欧冠",
+        CompetitionType.UEL_UECL: "欧战",
+        CompetitionType.DOMESTIC_CUP_LATE: "杯赛",
+        CompetitionType.DOMESTIC_CUP_EARLY: "杯赛",
+    }
     out: list[dict[str, Any]] = []
     for m in team.recent_matches[:5]:
         if m.goals_for > m.goals_against:
@@ -302,6 +329,7 @@ def _extract_recent_form(team: TeamContext) -> list[dict[str, Any]]:
                 "opponent": m.opponent_name,
                 "date": m.date.isoformat(),
                 "is_home": m.is_home,
+                "competition": comp_zh.get(m.competition_type, "正式赛"),
             }
         )
     return out
@@ -325,7 +353,7 @@ def _extract_players(team: TeamContext) -> list[dict[str, Any]]:
 def _build_h2h_summary(ctx: CanonicalMatchContext) -> str:
     meetings = [m for m in ctx.h2h_and_rivalry.recent_5y_meetings if not m.is_friendly]
     if not meetings:
-        return "近 5 年暂无正式交锋缓存记录"
+        return "近 5 年暂无正式交手记录"
     hw = dw = aw = 0
     for m in meetings:
         if m.home_goals == m.away_goals:
@@ -346,9 +374,13 @@ def build_match_visual_meta(
 ) -> dict[str, Any]:
     """Assemble lightweight football visual metadata from CanonicalMatchContext + cached ESPN data."""
     h_ident: TeamIdentity = resolver.resolve(ctx.home.team_id)
+    if h_ident.league_code == "UNKNOWN":
+        h_ident = resolver.resolve(ctx.home.display_name)
     a_ident: TeamIdentity = resolver.resolve(ctx.away.team_id)
+    if a_ident.league_code == "UNKNOWN":
+        a_ident = resolver.resolve(ctx.away.display_name)
 
-    ev = _find_cached_upcoming_event(repo, h_ident.display_en, a_ident.display_en, ctx.competition.code)
+    ev = _find_cached_upcoming_event(repo, h_ident, a_ident, ctx.competition.code)
     h_live_logo = a_live_logo = h_live_col = a_live_col = h_live_alt = a_live_alt = None
     venue = None
     kickoff_utc = None
@@ -380,6 +412,7 @@ def build_match_visual_meta(
         live_color=h_live_col,
         live_alt_color=h_live_alt,
         is_home=True,
+        identity=h_ident,
     )
     a_vis = resolve_team_visual(
         ctx.away.team_id,
@@ -390,6 +423,7 @@ def build_match_visual_meta(
         live_color=a_live_col,
         live_alt_color=a_live_alt,
         is_home=False,
+        identity=a_ident,
     )
     h_col, a_col = ensure_distinct_pair_colors(
         str(h_vis["color"] or DEFAULT_HOME_COLOR),
@@ -403,8 +437,8 @@ def build_match_visual_meta(
         "away_logo": a_vis["logo"],
         "home_color": h_col,
         "away_color": a_col,
-        "home_en": h_ident.display_en.upper(),
-        "away_en": a_ident.display_en.upper(),
+        "home_en": h_ident.display_en.replace("_", " ").upper(),
+        "away_en": a_ident.display_en.replace("_", " ").upper(),
         "home_abbr": h_vis["abbr"],
         "away_abbr": a_vis["abbr"],
         "home_elo": round(ctx.home.club_elo),
@@ -429,4 +463,5 @@ def build_match_visual_meta(
             "over_2_5": odds.over_2_5,
             "under_2_5": odds.under_2_5,
         },
+        "tactical_preview": build_tactical_preview(ctx, repo),
     }

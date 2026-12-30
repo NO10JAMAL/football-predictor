@@ -333,7 +333,11 @@ class MatchPredictionOrchestrator:
 
         async def _check_one(m: dict[str, Any]) -> dict[str, Any] | None:
             h_ident = self.resolver.resolve(m["home_team_id"])
+            if h_ident.league_code == "UNKNOWN" and m.get("home_team_name"):
+                h_ident = self.resolver.resolve(str(m["home_team_name"]))
             a_ident = self.resolver.resolve(m["away_team_id"])
+            if a_ident.league_code == "UNKNOWN" and m.get("away_team_name"):
+                a_ident = self.resolver.resolve(str(m["away_team_name"]))
             try:
                 kd = date.fromisoformat(str(m["kickoff_date"]))
             except ValueError:

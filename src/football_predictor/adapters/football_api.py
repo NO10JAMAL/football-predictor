@@ -23,7 +23,11 @@ from football_predictor.domain.schemas import (
     RoleGroup,
     ScheduleFitness,
 )
-from football_predictor.domain.team_resolver import TeamIdentity
+from football_predictor.domain.team_resolver import (
+    TeamIdentity,
+    score_team_name_match,
+    team_name_matches,
+)
 
 FIXTURE_TTL_SECONDS = 6 * 3600
 
@@ -33,15 +37,23 @@ ESPN_LEAGUE_SLUGS: dict[str, str] = {
     "BUNDESLIGA": "ger.1",
     "BUNDESLIGA2": "ger.2",
     "LA_LIGA": "esp.1",
+    "LA_LIGA2": "esp.2",
     "SERIE_A": "ita.1",
+    "SERIE_B": "ita.2",
     "LIGUE_1": "fra.1",
+    "LIGUE_2": "fra.2",
     "EREDIVISIE": "ned.1",
     "PRIMEIRA_LIGA": "por.1",
     "SCOTTISH_PREMIERSHIP": "sco.1",
     "UCL": "uefa.champions",
     "UEL": "uefa.europa",
+    "UECL": "uefa.europa.conf",
     "DFB_POKAL": "ger.dfb_pokal",
     "FA_CUP": "eng.fa",
+    "EFL_CUP": "eng.league_cup",
+    "COPA_DEL_REY": "esp.copa_del_rey",
+    "COPPA_ITALIA": "ita.coppa_italia",
+    "COUPE_DE_FRANCE": "fra.coupe_de_france",
 }
 
 SISTER_SLUGS: dict[str, list[str]] = {
@@ -49,6 +61,12 @@ SISTER_SLUGS: dict[str, list[str]] = {
     "CHAMPIONSHIP": ["eng.2", "eng.1"],
     "BUNDESLIGA": ["ger.1", "ger.2"],
     "BUNDESLIGA2": ["ger.2", "ger.1"],
+    "LA_LIGA": ["esp.1", "esp.2"],
+    "LA_LIGA2": ["esp.2", "esp.1"],
+    "SERIE_A": ["ita.1", "ita.2"],
+    "SERIE_B": ["ita.2", "ita.1"],
+    "LIGUE_1": ["fra.1", "fra.2"],
+    "LIGUE_2": ["fra.2", "fra.1"],
 }
 
 
@@ -100,6 +118,154 @@ def _map_comp_type(name: str) -> CompetitionType:
     if any(k in low for k in ("2.", "championship", "segunda", "serie b", "ligue 2", "eng.2", "ger.2")):
         return CompetitionType.LEAGUE_TIER2
     return CompetitionType.LEAGUE_TIER1
+
+
+def _parse_espn_full_squad(roster_json: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract full squad roster metadata, season stats, and live injuries for lineup prediction & player radar."""
+    athletes = roster_json.get("athletes", [])
+    if not athletes:
+        return []
+
+    squad: list[dict[str, Any]] = []
+    for ath in athletes:
+        name = str(ath.get("displayName") or ath.get("fullName") or "").strip()
+        if not name:
+            continue
+        ath_id = str(ath.get("id") or name.lower())
+        pos_obj = ath.get("position") or {}
+        pos_abbr = str(pos_obj.get("abbreviation") or "M").upper()
+        pos_name = str(pos_obj.get("displayName") or pos_obj.get("name") or "")
+        if pos_abbr in ("G", "GK"):
+            role = "GK"
+        elif pos_abbr in ("D", "DF", "CB", "LB", "RB", "CD", "CD-L", "CD-R"):
+            role = "DEFENSE"
+        elif pos_abbr in ("F", "FW", "ST", "CF", "LW", "RW", "LF", "RF"):
+            role = "ATTACK"
+        else:
+            role = "MIDFIELD"
+
+        cats = (ath.get("statistics") or {}).get("splits", {}).get("categories", [])
+        stats: dict[str, float] = {}
+        for cat in cats:
+            for st in cat.get("stats", []):
+                sname = st.get("name")
+                val = st.get("value")
+                if sname and val is not None:
+                    try:
+                        stats[sname] = float(val)
+                    except (TypeError, ValueError):
+                        pass
+
+        apps = int(round(stats.get("appearances", 0.0)))
+        sub_ins = int(round(stats.get("subIns", 0.0)))
+        starts = max(0, apps - sub_ins)
+
+        injuries = ath.get("injuries") or []
+        avail = PlayerAvailability.PROBABLE.value
+        injury_note = ""
+        if injuries:
+            inj0 = injuries[0] or {}
+            inj_status = str(inj0.get("status", "")).lower()
+            injury_note = str(inj0.get("shortComment") or inj0.get("status") or "").strip()[:80]
+            if any(k in inj_status for k in ("out", "suspended", "red card")):
+                avail = PlayerAvailability.OUT.value
+            elif any(k in inj_status for k in ("questionable", "doubtful", "day-to-day")):
+                avail = PlayerAvailability.DOUBTFUL.value
+
+        hs_obj = ath.get("headshot")
+        headshot_url = str(hs_obj.get("href") or "").strip() if isinstance(hs_obj, dict) else ""
+
+        squad.append(
+            {
+                "id": ath_id,
+                "name": name,
+                "jersey": str(ath.get("jersey") or ""),
+                "headshot": headshot_url,
+                "pos_abbr": pos_abbr,
+                "pos_name": pos_name,
+                "role": role,
+                "availability": avail,
+                "injury_note": injury_note,
+                "season": {
+                    "apps": apps,
+                    "starts": starts,
+                    "sub_ins": sub_ins,
+                    "goals": int(round(stats.get("totalGoals", 0.0))),
+                    "assists": int(round(stats.get("goalAssists", 0.0))),
+                    "shots": int(round(stats.get("totalShots", 0.0))),
+                    "sot": int(round(stats.get("shotsOnTarget", 0.0))),
+                    "fouls_committed": int(round(stats.get("foulsCommitted", 0.0))),
+                    "fouls_suffered": int(round(stats.get("foulsSuffered", 0.0))),
+                    "yellow_cards": int(round(stats.get("yellowCards", 0.0))),
+                    "red_cards": int(round(stats.get("redCards", 0.0))),
+                    "saves": int(round(stats.get("saves", 0.0))),
+                    "goals_conceded": int(round(stats.get("goalsConceded", 0.0))),
+                },
+            }
+        )
+    return squad
+
+
+def _extract_espn_match_lineups(summary_data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Extract per-team formation, starters (with formationPlace/jersey/position/stats), and bench from ESPN summary."""
+    out: dict[str, dict[str, Any]] = {}
+    for rb in summary_data.get("rosters") or []:
+        tid = str((rb.get("team") or {}).get("id") or "")
+        if not tid:
+            continue
+        formation = str(rb.get("formation") or "").strip()
+        starters: list[dict[str, Any]] = []
+        bench: list[dict[str, Any]] = []
+        for p in rb.get("roster") or []:
+            ath = p.get("athlete") or {}
+            pname = str(ath.get("displayName") or ath.get("fullName") or "").strip()
+            if not pname:
+                continue
+            pos_obj = p.get("position") or {}
+            st_map: dict[str, float] = {}
+            for s in p.get("stats") or []:
+                sn = s.get("name")
+                sv = s.get("value")
+                if sn and sv is not None:
+                    try:
+                        st_map[sn] = float(sv)
+                    except (TypeError, ValueError):
+                        pass
+            entry = {
+                "id": str(ath.get("id") or pname.lower()),
+                "name": pname,
+                "jersey": str(p.get("jersey") or ""),
+                "pos_abbr": str(pos_obj.get("abbreviation") or "").upper(),
+                "pos_name": str(pos_obj.get("displayName") or ""),
+                "formation_place": int(p["formationPlace"]) if str(p.get("formationPlace") or "").isdigit() else None,
+                "subbed_out": bool(p.get("subbedOut", False)),
+                "subbed_in": bool(p.get("subbedIn", False)),
+                "stats": {
+                    "goals": int(round(st_map.get("totalGoals", 0.0))),
+                    "assists": int(round(st_map.get("goalAssists", 0.0))),
+                    "shots": int(round(st_map.get("totalShots", 0.0))),
+                    "sot": int(round(st_map.get("shotsOnTarget", 0.0))),
+                    "fouls_committed": int(round(st_map.get("foulsCommitted", 0.0))),
+                    "fouls_suffered": int(round(st_map.get("foulsSuffered", 0.0))),
+                    "yellow_cards": int(round(st_map.get("yellowCards", 0.0))),
+                    "red_cards": int(round(st_map.get("redCards", 0.0))),
+                    "saves": int(round(st_map.get("saves", 0.0))),
+                    "goals_conceded": int(round(st_map.get("goalsConceded", 0.0))),
+                },
+            }
+            if p.get("starter"):
+                starters.append(entry)
+            else:
+                bench.append(entry)
+        if starters:
+            out[tid] = {
+                "team_name": str((rb.get("team") or {}).get("displayName") or ""),
+                "homeAway": str(rb.get("homeAway") or ""),
+                "formation": formation,
+                "starters": starters,
+                "bench": bench,
+            }
+    return out
 
 
 def _parse_espn_roster_to_key_players(roster_json: dict[str, Any]) -> list[KeyPlayerStatus]:
@@ -595,19 +761,52 @@ class FootballDataAdapter(BaseAdapter):
             source_name="football_data_org",
         )
 
+    async def _resolve_espn_team_id(
+        self,
+        team: TeamIdentity,
+        extra_slugs: list[str] | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Resolve (espn_team_id, matched_league_slug) using collision-proof accent-folded best scoring."""
+        slugs_to_try = list(SISTER_SLUGS.get(team.league_code) or [])
+        if not slugs_to_try:
+            primary = ESPN_LEAGUE_SLUGS.get(team.league_code)
+            slugs_to_try = [primary] if primary else ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1"]
+        for s in extra_slugs or []:
+            if s and s not in slugs_to_try:
+                slugs_to_try.append(s)
+
+        for slug in slugs_to_try:
+            teams_data = await self._fetch_espn_teams_list(slug)
+            if not isinstance(teams_data, dict):
+                continue
+
+            best_score = 0
+            best_tid: str | None = None
+            for sport in teams_data.get("sports", []):
+                for lg in sport.get("leagues", []):
+                    for wrapper in lg.get("teams", []):
+                        t = wrapper.get("team", {})
+                        candidates = [
+                            str(t.get("displayName") or ""),
+                            str(t.get("shortDisplayName") or ""),
+                            str(t.get("name") or ""),
+                        ]
+                        sc = score_team_name_match(candidates, team)
+                        if sc > best_score:
+                            best_score = sc
+                            best_tid = str(t.get("id"))
+            if best_tid and best_score >= 75:
+                return best_tid, slug
+        return None, None
+
     async def _fetch_from_espn_public(
         self,
         team: TeamIdentity,
         kickoff_date: date,
         force_refresh: bool = False,
     ) -> TeamMatchDataBundle:
-        """Zero-key public ESPN team schedule + roster/stats/injuries fallback."""
-        slugs_to_try = SISTER_SLUGS.get(team.league_code)
-        if not slugs_to_try:
-            primary = ESPN_LEAGUE_SLUGS.get(team.league_code)
-            slugs_to_try = [primary] if primary else ["eng.1", "ger.1", "esp.1", "ita.1", "fra.1"]
-
-        cache_key = f"espn:bundle_v2:{team.team_id}:{kickoff_date.isoformat()}"
+        """Zero-key public ESPN all-competitions team schedule + roster/stats/injuries."""
+        cache_key = f"espn:bundle_v4:{team.team_id}:{kickoff_date.isoformat()}"
         cached = self._cache_get(cache_key, force_refresh=force_refresh)
         if isinstance(cached, dict):
             recent = [RecentMatch.model_validate(m) for m in cached.get("recent_matches", [])]
@@ -620,35 +819,7 @@ class FootballDataAdapter(BaseAdapter):
                 resolved_league_code=cached.get("resolved_league_code"),
             )
 
-        espn_team_id: str | None = None
-        matched_slug: str | None = None
-        en_low = team.display_en.lower()
-        clubelo_low = team.clubelo_name.lower()
-
-        for slug in slugs_to_try:
-            teams_data = await self._fetch_espn_teams_list(slug)
-            if not isinstance(teams_data, dict):
-                continue
-
-            for sport in teams_data.get("sports", []):
-                for lg in sport.get("leagues", []):
-                    for wrapper in lg.get("teams", []):
-                        t = wrapper.get("team", {})
-                        candidates = [t.get("displayName", ""), t.get("shortDisplayName", ""), t.get("name", "")]
-                        if any(
-                            en_low in c.lower() or c.lower() in en_low or clubelo_low in c.lower()
-                            for c in candidates
-                            if c
-                        ):
-                            espn_team_id = str(t.get("id"))
-                            matched_slug = slug
-                            break
-                    if espn_team_id:
-                        break
-                if espn_team_id:
-                    break
-            if espn_team_id:
-                break
+        espn_team_id, matched_slug = await self._resolve_espn_team_id(team)
 
         if not espn_team_id or not matched_slug:
             stale = self._cache_get(cache_key, force_refresh=False, allow_stale=True)
@@ -664,18 +835,29 @@ class FootballDataAdapter(BaseAdapter):
                 )
             return TeamMatchDataBundle()
 
-        sched_url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{matched_slug}/teams/{espn_team_id}/schedule"
+        # Use /soccer/all/teams/{id}/schedule so UCL, Europa League, and domestic cups are included alongside league matches!
+        all_sched_url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/{espn_team_id}/schedule"
         roster_url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{matched_slug}/teams/{espn_team_id}/roster"
         sched_data, roster_data = await asyncio.gather(
-            self._get_json(sched_url, timeout_override=6.0),
+            self._get_json(all_sched_url, timeout_override=6.5),
             self._get_json(roster_url, timeout_override=6.0),
             return_exceptions=True,
         )
+        # Fallback to single-league schedule if /all/ ever fails or returns empty events
+        if not isinstance(sched_data, dict) or not sched_data.get("events"):
+            league_sched_url = (
+                f"https://site.api.espn.com/apis/site/v2/sports/soccer/{matched_slug}/teams/{espn_team_id}/schedule"
+            )
+            sched_data = await self._get_json(league_sched_url, timeout_override=6.0)
 
         recent: list[RecentMatch] = []
-        event_ids_by_date: list[tuple[date, str]] = []
+        event_meta_by_date: dict[date, tuple[str, str]] = {}
+        seen_event_ids: set[str] = set()
         if isinstance(sched_data, dict):
             for ev in sched_data.get("events", []):
+                ev_id = str(ev.get("id", ""))
+                if ev_id and ev_id in seen_event_ids:
+                    continue
                 dt_raw = ev.get("date", "")
                 if not dt_raw:
                     continue
@@ -685,6 +867,18 @@ class FootballDataAdapter(BaseAdapter):
                     continue
                 if m_date >= kickoff_date:
                     continue
+
+                lg_obj = ev.get("league") or {}
+                ev_slug = str(lg_obj.get("slug") or "").strip().lower()
+                comp_name = str(
+                    lg_obj.get("name")
+                    or (ev.get("seasonType") or {}).get("name")
+                    or matched_slug
+                )
+                # Exclude pre-season / club friendlies from official competitive form & fitness!
+                if "friendly" in ev_slug or "friendly" in comp_name.lower():
+                    continue
+
                 comps = ev.get("competitions", [])
                 if not comps:
                     continue
@@ -705,20 +899,15 @@ class FootballDataAdapter(BaseAdapter):
                     ga = int(float(s_opp.get("value", 0) if isinstance(s_opp, dict) else s_opp))
                 except (TypeError, ValueError):
                     continue
-                comp_name = (
-                    ev.get("league", {}).get("name")
-                    or ev.get("seasonType", {}).get("name")
-                    or matched_slug
-                )
-                ev_id = str(ev.get("id", ""))
                 if ev_id:
-                    event_ids_by_date.append((m_date, ev_id))
+                    seen_event_ids.add(ev_id)
+                    event_meta_by_date[m_date] = (ev_id, ev_slug or matched_slug)
                 recent.append(
                     RecentMatch(
                         date=m_date,
                         opponent_name=opp_c.get("team", {}).get("displayName", "Unknown"),
                         is_home=self_c.get("homeAway") == "home",
-                        competition_type=_map_comp_type(str(comp_name)),
+                        competition_type=_map_comp_type(f"{comp_name} {ev_slug}"),
                         goals_for=gf,
                         goals_against=ga,
                     )
@@ -727,15 +916,40 @@ class FootballDataAdapter(BaseAdapter):
         recent.sort(key=lambda m: m.date, reverse=True)
         recent = recent[:8]
 
-        # Enrich the latest 4 completed matches with shotsOnTarget / redCards / shot-quality xG proxy (cached permanently!)
-        if recent and event_ids_by_date:
-            ev_map = {d: eid for d, eid in event_ids_by_date}
-            recent = await self._enrich_espn_recent_boxscores(matched_slug, espn_team_id, recent, ev_map)
+        # Enrich the latest 6 completed matches with shotsOnTarget / redCards / shot-quality xG + 30-day lineups (cached 30d!)
+        if recent and event_meta_by_date:
+            recent = await self._enrich_espn_recent_boxscores(matched_slug, espn_team_id, recent, event_meta_by_date)
 
         players = _parse_espn_roster_to_key_players(roster_data) if isinstance(roster_data, dict) else []
+        full_squad = _parse_espn_full_squad(roster_data) if isinstance(roster_data, dict) else []
 
         slug_to_code = {v: k for k, v in ESPN_LEAGUE_SLUGS.items()}
         resolved_lc = slug_to_code.get(matched_slug, team.league_code)
+
+        # Persist tactical metadata (espn_team_id, recent event ids, full squad stats) for lineup & radar view
+        recent_events_meta = [
+            {
+                "date": m.date.isoformat(),
+                "event_id": event_meta_by_date[m.date][0],
+                "slug": event_meta_by_date[m.date][1],
+                "opponent": m.opponent_name,
+                "is_home": m.is_home,
+                "score": f"{m.goals_for}-{m.goals_against}",
+            }
+            for m in recent[:6]
+            if m.date in event_meta_by_date
+        ]
+        if full_squad or recent_events_meta:
+            self._cache_set(
+                f"espn:tactical_team_v1:{team.team_id}",
+                {
+                    "espn_team_id": espn_team_id,
+                    "league_slug": matched_slug,
+                    "squad": full_squad,
+                    "recent_events": recent_events_meta,
+                },
+                12 * 3600,
+            )
 
         if recent or players:
             self._cache_set(
@@ -757,39 +971,50 @@ class FootballDataAdapter(BaseAdapter):
 
     async def _enrich_espn_recent_boxscores(
         self,
-        slug: str,
+        default_slug: str,
         espn_team_id: str,
         recent: list[RecentMatch],
-        ev_map: dict[date, str],
+        ev_map: dict[date, tuple[str, str]],
     ) -> list[RecentMatch]:
         """Fetch completed match boxscores (shotsOnTarget, totalShots, penalties, redCards) to compute shot-quality xG."""
-        to_fetch: list[tuple[int, str]] = []
+        to_fetch: list[tuple[int, str, str]] = []
         cached_stats: dict[int, dict[str, Any]] = {}
         for idx, m in enumerate(recent[:6]):
-            eid = ev_map.get(m.date)
-            if not eid:
+            pair = ev_map.get(m.date)
+            if not pair:
                 continue
+            eid, ev_slug = pair
             ev_hit = self._cache_get(f"espn:boxscore_ev:{eid}")
+            lineup_hit = self._cache_get(f"espn:lineup_ev_v1:{eid}")
             if isinstance(ev_hit, dict) and espn_team_id in ev_hit:
                 cached_stats[idx] = ev_hit[espn_team_id]
+                if not isinstance(lineup_hit, dict):
+                    to_fetch.append((idx, eid, ev_slug or default_slug))
                 continue
             ck = f"espn:boxscore:{eid}:{espn_team_id}"
             hit = self._cache_get(ck)
             if isinstance(hit, dict):
                 cached_stats[idx] = hit
+                if not isinstance(lineup_hit, dict):
+                    to_fetch.append((idx, eid, ev_slug or default_slug))
             else:
-                to_fetch.append((idx, eid))
+                to_fetch.append((idx, eid, ev_slug or default_slug))
 
         if to_fetch:
             reqs = [
-                (f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary", {"event": eid})
-                for _, eid in to_fetch
+                (f"https://site.api.espn.com/apis/site/v2/sports/soccer/{ev_slug}/summary", {"event": eid})
+                for _, eid, ev_slug in to_fetch
             ]
             # Fast single-attempt concurrent fetch over shared keep-alive pool; cached 30 days once fetched
             resps = await self._get_json_many(reqs, timeout_override=4.5, retries_override=0, concurrency=6)
-            for (idx, eid), data in zip(to_fetch, resps):
+            for (idx, eid, _), data in zip(to_fetch, resps):
                 if not isinstance(data, dict):
                     continue
+                # Extract & cache 30-day match starting XI + formation + per-player stats for BOTH teams!
+                lineups_payload = _extract_espn_match_lineups(data)
+                if lineups_payload:
+                    self._cache_set(f"espn:lineup_ev_v1:{eid}", lineups_payload, 30 * 24 * 3600)
+
                 bt = (data.get("boxscore") or {}).get("teams") or []
                 if len(bt) != 2:
                     continue
@@ -854,10 +1079,8 @@ class FootballDataAdapter(BaseAdapter):
     @staticmethod
     def _find_event_id_in_events(
         events: list[Any],
-        h_en: str,
-        a_en: str,
-        h_ce: str,
-        a_ce: str,
+        home: TeamIdentity,
+        away: TeamIdentity,
     ) -> str | None:
         for ev in events:
             comps = ev.get("competitions", [])
@@ -870,9 +1093,9 @@ class FootballDataAdapter(BaseAdapter):
             ac = next((c for c in competitors if c.get("homeAway") == "away"), None)
             if not hc or not ac:
                 continue
-            hn = str(hc.get("team", {}).get("displayName", "")).lower()
-            an = str(ac.get("team", {}).get("displayName", "")).lower()
-            if (h_en in hn or hn in h_en or h_ce in hn) and (a_en in an or an in a_en or a_ce in an):
+            hn = str(hc.get("team", {}).get("displayName", ""))
+            an = str(ac.get("team", {}).get("displayName", ""))
+            if team_name_matches(hn, home) and team_name_matches(an, away):
                 return str(ev.get("id", ""))
         return None
 
@@ -911,26 +1134,26 @@ class FootballDataAdapter(BaseAdapter):
         force_refresh: bool = False,
     ) -> dict[str, Any]:
         """Extract zero-key 5-year H2H meetings and confirmed starting XI (when released ~60m before kickoff)."""
-        slug = ESPN_LEAGUE_SLUGS.get(competition_code) or ESPN_LEAGUE_SLUGS.get(home.league_code)
+        slug = (
+            ESPN_LEAGUE_SLUGS.get(competition_code)
+            or ESPN_LEAGUE_SLUGS.get(home.league_code)
+            or ESPN_LEAGUE_SLUGS.get(away.league_code)
+        )
         if not slug:
             return {"h2h": [], "home_starters": [], "away_starters": []}
 
         ev_id: str | None = None
-        h_en = home.display_en.lower()
-        a_en = away.display_en.lower()
-        h_ce = home.clubelo_name.lower()
-        a_ce = away.clubelo_name.lower()
 
         # Fast path: reuse event_id from upcoming fixtures cache (0.00s!)
         upcoming_events = self._cache_get(f"espn:upcoming_raw_events:{slug}")
         if isinstance(upcoming_events, list):
-            ev_id = self._find_event_id_in_events(upcoming_events, h_en, a_en, h_ce, a_ce)
+            ev_id = self._find_event_id_in_events(upcoming_events, home, away)
 
         # Fallback 1: check exact kickoff date (single-flight shared with odds_provider!)
         if not ev_id:
             sb = await self._fetch_espn_scoreboard_cached(slug, kickoff_date)
             if isinstance(sb, dict):
-                ev_id = self._find_event_id_in_events(sb.get("events", []), h_en, a_en, h_ce, a_ce)
+                ev_id = self._find_event_id_in_events(sb.get("events", []), home, away)
 
         # Fallback 2: check -1d and +1d in parallel
         if not ev_id:
@@ -941,7 +1164,7 @@ class FootballDataAdapter(BaseAdapter):
             )
             for sb in adj_sbs:
                 if isinstance(sb, dict):
-                    ev_id = self._find_event_id_in_events(sb.get("events", []), h_en, a_en, h_ce, a_ce)
+                    ev_id = self._find_event_id_in_events(sb.get("events", []), home, away)
                     if ev_id:
                         break
 
@@ -988,13 +1211,13 @@ class FootballDataAdapter(BaseAdapter):
                 ac = next((c for c in comps if c.get("homeAway") == "away"), None)
                 if not hc or not ac:
                     continue
-                hn = str(hc.get("team", {}).get("displayName", "")).lower()
+                hn = str(hc.get("team", {}).get("displayName", ""))
                 try:
                     hg = int(float(hc.get("score", 0)))
                     ag = int(float(ac.get("score", 0)))
                 except (TypeError, ValueError):
                     continue
-                home_is_curr_home = (h_en in hn or hn in h_en or h_ce in hn)
+                home_is_curr_home = team_name_matches(hn, home)
                 h2h.append(
                     H2HMeeting(
                         date=m_date,
@@ -1009,17 +1232,20 @@ class FootballDataAdapter(BaseAdapter):
         # 2. Parse confirmed starting XI if released (~60 mins pre-kickoff)
         home_starters: list[str] = []
         away_starters: list[str] = []
-        for r_blk in summary.get("rosters") or []:
-            side = r_blk.get("homeAway")
-            starters = [
-                str(p.get("athlete", {}).get("displayName", "")).strip()
-                for p in (r_blk.get("roster") or [])
-                if p.get("starter")
-            ]
+        confirmed_lineups = _extract_espn_match_lineups(summary)
+        for blk in confirmed_lineups.values():
+            side = blk.get("homeAway")
+            names = [p["name"] for p in blk.get("starters", []) if p.get("name")]
             if side == "home":
-                home_starters = [s for s in starters if s]
+                home_starters = names
             elif side == "away":
-                away_starters = [s for s in starters if s]
+                away_starters = names
+        if len(home_starters) >= 9 or len(away_starters) >= 9:
+            self._cache_set(
+                f"espn:confirmed_xi_v1:{home.team_id}:{away.team_id}:{kickoff_date.isoformat()}",
+                confirmed_lineups,
+                1800,
+            )
 
         return {"h2h": h2h, "home_starters": home_starters, "away_starters": away_starters}
 
@@ -1030,29 +1256,77 @@ class FootballDataAdapter(BaseAdapter):
         competition_code: str,
         kickoff_date: date,
     ) -> tuple[int, int, str] | None:
-        """Check ESPN public scoreboard on kickoff_date +/- 1 day and return (home_goals, away_goals, status) if completed."""
-        slug = ESPN_LEAGUE_SLUGS.get(competition_code) or ESPN_LEAGUE_SLUGS.get(home.league_code)
-        if not slug:
-            return None
+        """Check ESPN historical scoreboard (kickoff +/- 1d) and team all-competition schedule fallback."""
+        candidate_slugs: list[str] = []
+        for lc in (competition_code, home.league_code, away.league_code):
+            s = ESPN_LEAGUE_SLUGS.get(lc)
+            if s and s not in candidate_slugs:
+                candidate_slugs.append(s)
 
-        h_en = home.display_en.lower()
-        a_en = away.display_en.lower()
-        h_ce = home.clubelo_name.lower()
-        a_ce = away.clubelo_name.lower()
+        for slug in candidate_slugs:
+            reqs = [
+                (
+                    f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard",
+                    {"dates": dt.strftime("%Y%m%d")},
+                )
+                for dt in (kickoff_date, kickoff_date - timedelta(days=1), kickoff_date + timedelta(days=1))
+            ]
+            responses = await self._get_json_many(reqs, timeout_override=8.0)
 
-        reqs = [
-            (
-                f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard",
-                {"dates": dt.strftime("%Y%m%d")},
-            )
-            for dt in (kickoff_date, kickoff_date - timedelta(days=1), kickoff_date + timedelta(days=1))
-        ]
-        responses = await self._get_json_many(reqs, timeout_override=8.0)
+            for sb in responses:
+                if not isinstance(sb, dict):
+                    continue
+                for ev in sb.get("events", []):
+                    comps = ev.get("competitions", [])
+                    if not comps:
+                        continue
+                    comp = comps[0]
+                    status_type = comp.get("status", {}).get("type", {})
+                    if not status_type.get("completed", False):
+                        continue
+                    competitors = comp.get("competitors", [])
+                    if len(competitors) != 2:
+                        continue
+                    hc = next((c for c in competitors if c.get("homeAway") == "home"), None)
+                    ac = next((c for c in competitors if c.get("homeAway") == "away"), None)
+                    if not hc or not ac:
+                        continue
+                    hn = str(hc.get("team", {}).get("displayName", ""))
+                    an = str(ac.get("team", {}).get("displayName", ""))
+                    if not (team_name_matches(hn, home) and team_name_matches(an, away)):
+                        continue
+                    try:
+                        sh = hc.get("score")
+                        sa = ac.get("score")
+                        hg = int(float(sh.get("value", 0) if isinstance(sh, dict) else sh))
+                        ag = int(float(sa.get("value", 0) if isinstance(sa, dict) else sa))
+                    except (TypeError, ValueError):
+                        continue
+                    detail = str(status_type.get("shortDetail") or status_type.get("description") or "FT")
+                    return hg, ag, detail
 
-        for sb in responses:
-            if not isinstance(sb, dict):
+        # Fallback: check home (or away) team's all-competitions schedule (covers cups / European ties / unknown league)
+        for probe_team in (home, away):
+            espn_tid, _ = await self._resolve_espn_team_id(probe_team, extra_slugs=candidate_slugs)
+            if not espn_tid:
                 continue
-            for ev in sb.get("events", []):
+            sched_data = await self._get_json(
+                f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/{espn_tid}/schedule",
+                timeout_override=6.5,
+                retries_override=0,
+            )
+            if not isinstance(sched_data, dict):
+                continue
+            for ev in sched_data.get("events", []):
+                dt_raw = str(ev.get("date", ""))
+                if not dt_raw:
+                    continue
+                try:
+                    ev_date = datetime.fromisoformat(dt_raw.replace("Z", "+00:00")).date()
+                except ValueError:
+                    continue
+                if abs((ev_date - kickoff_date).days) > 2:
+                    continue
                 comps = ev.get("competitions", [])
                 if not comps:
                     continue
@@ -1067,9 +1341,9 @@ class FootballDataAdapter(BaseAdapter):
                 ac = next((c for c in competitors if c.get("homeAway") == "away"), None)
                 if not hc or not ac:
                     continue
-                hn = str(hc.get("team", {}).get("displayName", "")).lower()
-                an = str(ac.get("team", {}).get("displayName", "")).lower()
-                if not ((h_en in hn or hn in h_en or h_ce in hn) and (a_en in an or an in a_en or a_ce in an)):
+                hn = str(hc.get("team", {}).get("displayName", ""))
+                an = str(ac.get("team", {}).get("displayName", ""))
+                if not (team_name_matches(hn, home) and team_name_matches(an, away)):
                     continue
                 try:
                     sh = hc.get("score")

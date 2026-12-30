@@ -16,7 +16,7 @@ from typing import Any
 from football_predictor.adapters.base import BaseAdapter
 from football_predictor.adapters.football_api import ESPN_LEAGUE_SLUGS
 from football_predictor.domain.schemas import ManualOddsOverride, MarketOdds
-from football_predictor.domain.team_resolver import TeamIdentity
+from football_predictor.domain.team_resolver import TeamIdentity, team_name_matches
 
 ODDS_TTL_SECONDS = 2 * 3600
 
@@ -54,12 +54,7 @@ def _american_to_decimal(raw_american: Any) -> float | None:
 
 
 def _name_matches(target: str, identity: TeamIdentity) -> bool:
-    low = target.strip().lower()
-    for cand in (identity.display_en, identity.clubelo_name, identity.team_id.replace("_", " ")):
-        c_low = cand.strip().lower()
-        if c_low and (c_low in low or low in c_low):
-            return True
-    return False
+    return team_name_matches(target, identity)
 
 
 def _extract_espn_odds_entry(od: dict[str, Any]) -> MarketOdds | None:
@@ -315,7 +310,11 @@ class OddsProviderAdapter(BaseAdapter):
         force_refresh: bool = False,
     ) -> MarketOdds:
         """Zero-key public ESPN scoreboard odds extractor (reuses upcoming cache first, then exact date, then +/-1d parallel)."""
-        slug = ESPN_LEAGUE_SLUGS.get(competition_code) or ESPN_LEAGUE_SLUGS.get(home.league_code)
+        slug = (
+            ESPN_LEAGUE_SLUGS.get(competition_code)
+            or ESPN_LEAGUE_SLUGS.get(home.league_code)
+            or ESPN_LEAGUE_SLUGS.get(away.league_code)
+        )
         if not slug:
             return MarketOdds(available=False)
 

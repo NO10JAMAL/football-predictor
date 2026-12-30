@@ -11,6 +11,7 @@ from datetime import date
 
 from football_predictor.adapters.base import BaseAdapter
 from football_predictor.domain.config_loader import load_model_params
+from football_predictor.domain.team_resolver import strip_accents
 
 CLUBELO_TTL_SECONDS = 24 * 3600
 CLUBELO_FAIL_TTL_SECONDS = 6 * 3600
@@ -41,7 +42,7 @@ SISTER_LEAGUES: dict[str, list[str]] = {
 
 
 def _norm_club(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", name.strip().lower())
+    return re.sub(r"[^a-z0-9]+", "", strip_accents(name).strip().lower())
 
 
 class ClubEloAdapter(BaseAdapter):

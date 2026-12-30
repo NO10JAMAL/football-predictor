@@ -19,17 +19,175 @@ class TeamIdentity:
     display_en: str
     clubelo_name: str
     league_code: str = "UNKNOWN"
+    aliases: tuple[str, ...] = ()
+
+
+_LATIN_EXTRA_MAP = str.maketrans(
+    {
+        "ø": "o",
+        "Ø": "o",
+        "ł": "l",
+        "Ł": "l",
+        "ß": "ss",
+        "æ": "ae",
+        "Æ": "ae",
+        "œ": "oe",
+        "Œ": "oe",
+        "đ": "d",
+        "Đ": "d",
+    }
+)
+
+_GENERIC_CLUB_TOKENS = frozenset(
+    {
+        "fc",
+        "cf",
+        "sc",
+        "ac",
+        "as",
+        "sv",
+        "ss",
+        "us",
+        "ud",
+        "cd",
+        "rc",
+        "rcd",
+        "sd",
+        "ca",
+        "ogc",
+        "aj",
+        "st",
+        "afc",
+        "vfl",
+        "vfb",
+        "tsg",
+        "fsv",
+        "bsc",
+        "losc",
+        "ssc",
+        "rb",
+        "de",
+        "la",
+        "le",
+        "los",
+        "the",
+        "club",
+        "clube",
+        "calcio",
+        "sport",
+        "football",
+        "1",
+        "04",
+        "05",
+        "07",
+        "1899",
+        "1909",
+    }
+)
+
+
+def strip_accents(text: str) -> str:
+    """Fold Latin diacritics to ASCII (Atlético -> Atletico, Mönchengladbach -> Monchengladbach) while keeping CJK."""
+    decomposed = unicodedata.normalize("NFKD", text.translate(_LATIN_EXTRA_MAP))
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+
+
+def normalize_club_key(text: str) -> str:
+    """Compact accent-folded alphanumeric key for exact comparisons across ESPN / ClubElo / odds."""
+    folded = strip_accents(text).strip().lower()
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", folded)
+
+
+def _club_tokens(text: str) -> set[str]:
+    folded = strip_accents(text).lower()
+    raw = re.findall(r"[a-z0-9]+", folded)
+    specific = {tok for tok in raw if tok not in _GENERIC_CLUB_TOKENS and len(tok) >= 2}
+    return specific or {tok for tok in raw if len(tok) >= 2}
+
+
+def _identity_latin_variants(identity: TeamIdentity) -> list[str]:
+    raw_names = [identity.display_en, identity.clubelo_name, identity.team_id.replace("_", " "), *identity.aliases]
+    seen: set[str] = set()
+    out: list[str] = []
+    for n in raw_names:
+        if not n:
+            continue
+        folded = strip_accents(str(n)).strip()
+        # Keep only Latin-script names (skip Chinese aliases when matching English APIs)
+        if not re.search(r"[a-zA-Z]", folded):
+            continue
+        key = normalize_club_key(folded)
+        if key and key not in seen:
+            seen.add(key)
+            out.append(folded)
+    return out
+
+
+def score_team_name_match(raw_candidates: list[str], identity: TeamIdentity) -> int:
+    """Collision-proof match score (0..100) between external API team name candidates and a TeamIdentity.
+
+    Prevents false collisions such as AC Milan ('Milan') hijacking Inter Milan ('Internazionale'),
+    or 'Paris FC' hijacking 'Paris Saint-Germain'.
+    """
+    variants = _identity_latin_variants(identity)
+    if not variants:
+        return 0
+
+    var_keys = {normalize_club_key(v) for v in variants}
+    var_token_sets = [_club_tokens(v) for v in variants]
+    best = 0
+
+    for idx, cand in enumerate(raw_candidates):
+        if not cand or not str(cand).strip():
+            continue
+        cand_key = normalize_club_key(str(cand))
+        if not cand_key:
+            continue
+
+        # 1. Exact accent-folded match (prefer primary displayName index 0 over shortName/name)
+        if cand_key in var_keys:
+            best = max(best, 100 if idx == 0 else 94)
+            continue
+
+        # 2. Token-based comparison on primary displayName (or multi-word candidate)
+        c_toks = _club_tokens(str(cand))
+        if not c_toks:
+            continue
+
+        # Guard single-token short aliases (e.g. 'milan' from AC Milan, 'paris' from Paris FC)
+        # from matching multi-token distinct clubs ('inter milan', 'paris saint germain')
+        for v_toks in var_token_sets:
+            if not v_toks:
+                continue
+            if c_toks == v_toks:
+                best = max(best, 96 if idx == 0 else 90)
+                continue
+            if len(c_toks) >= 2 and c_toks <= v_toks:
+                best = max(best, 84 if idx == 0 else 78)
+            elif len(v_toks) >= 2 and v_toks <= c_toks:
+                best = max(best, 84 if idx == 0 else 78)
+            elif idx == 0 and len(c_toks) == 1 and len(v_toks) == 1:
+                c_only = next(iter(c_toks))
+                v_only = next(iter(v_toks))
+                if len(c_only) >= 5 and len(v_only) >= 5 and (c_only in v_only or v_only in c_only):
+                    best = max(best, 76)
+
+    return best
+
+
+def team_name_matches(external_name: str, identity: TeamIdentity) -> bool:
+    """Return True if an external API displayName unambiguously matches the given TeamIdentity."""
+    return score_team_name_match([external_name], identity) >= 75
 
 
 def _normalize_text(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii") if text.isascii() else text
-    text = text.strip().lower()
+    text = strip_accents(text).strip().lower()
     text = re.sub(r"[\s\-_.'’&/]+", "", text)
     return text
 
 
 def _slugify(name: str) -> str:
-    cleaned = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "_", name.strip().lower()).strip("_")
+    cleaned = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "_", strip_accents(name).strip().lower()).strip("_")
     return cleaned or "unknown_team"
 
 
@@ -46,12 +204,14 @@ class TeamResolver:
         self._derby_lookup: dict[frozenset[str], dict] = {}
 
         for entry in aliases_list if aliases_list is not None else load_team_aliases():
+            entry_aliases = tuple(str(a) for a in entry.get("aliases", []) if a)
             ident = TeamIdentity(
                 team_id=entry["id"],
                 display_zh=entry.get("display_zh", entry["id"]),
                 display_en=entry.get("display_en", entry["id"]),
                 clubelo_name=entry.get("clubelo_name", entry.get("display_en", entry["id"])),
                 league_code=entry.get("league_code", "UNKNOWN"),
+                aliases=entry_aliases,
             )
             self._teams_by_id[ident.team_id] = ident
             all_names = [ident.team_id, ident.display_zh, ident.display_en, ident.clubelo_name] + list(

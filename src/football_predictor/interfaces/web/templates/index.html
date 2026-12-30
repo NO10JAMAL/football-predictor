@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>足球赛事预测系统 — 绿茵多维研判台</title>
-  <link rel="stylesheet" href="/static/styles.css?v=2" />
+  <title>足球赛事预测系统 — 绿茵赛前前瞻</title>
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
 </head>
 <body>
   <!-- Sticky Top Matchday Header & Fixture Ticker -->
@@ -17,36 +17,36 @@
             <line x1="12" y1="4" x2="12" y2="20" stroke="#144A32" stroke-width="1.5"/>
             <circle cx="12" cy="12" r="3.1" stroke="#144A32" stroke-width="1.5"/>
           </svg>
-          <span class="brand-title">足球赛事预测系统</span>
+          <span class="brand-title">绿茵赛前前瞻</span>
         </a>
 
         <nav class="nav-pills" role="tablist" aria-label="主导航">
-          <button id="nav-predict" class="nav-btn active" onclick="switchPage('predict')">赛前预测</button>
-          <button id="nav-history" class="nav-btn" onclick="switchPage('history')">历史复盘与校准</button>
+          <button id="nav-predict" class="nav-btn active" onclick="switchPage('predict')">赛前前瞻</button>
+          <button id="nav-history" class="nav-btn" onclick="switchPage('history')">历史战绩与复盘</button>
         </nav>
       </div>
 
       <div class="header-actions">
-        <button id="status-chip-btn" class="status-chip" onclick="toggleStatusPopover(event)" aria-label="查看数据源状态">
+        <button id="status-chip-btn" class="status-chip" onclick="toggleStatusPopover(event)" aria-label="查看情报源状态">
           <span class="status-dot"></span>
-          <span>数据源状态</span>
+          <span>情报源状态</span>
         </button>
 
-        <div id="status-popover" class="status-popover hidden" role="dialog" aria-label="本地数据源连接状态">
-          <div class="status-pop-title">本机运行数据源配置</div>
-          <div class="status-pop-row"><span>ClubElo 战力</span><span class="tag-on">免 Key 在线</span></div>
-          <div class="status-pop-row"><span>体育新闻 RSS / ESPN</span><span class="tag-on">免 Key 在线</span></div>
+        <div id="status-popover" class="status-popover hidden" role="dialog" aria-label="赛前情报连接状态">
+          <div class="status-pop-title">赛前情报连接状态</div>
+          <div class="status-pop-row"><span>全球球队实力榜</span><span class="tag-on">实时在线</span></div>
+          <div class="status-pop-row"><span>赛前新闻动态</span><span class="tag-on">实时在线</span></div>
           <div class="status-pop-row">
-            <span>市场赔率源</span>
-            <span class="{{ 'tag-on' if has_odds_key else 'tag-fb' }}">{{ 'API Key 已配置' if has_odds_key else 'ESPN 免 Key / 手工' }}</span>
+            <span>赛前盘口赔率</span>
+            <span class="{{ 'tag-on' if has_odds_key else 'tag-fb' }}">{{ '专业盘口已接通' if has_odds_key else '自动同步 / 可手填' }}</span>
           </div>
           <div class="status-pop-row">
-            <span>赛事伤停接口</span>
-            <span class="{{ 'tag-on' if has_football_key else 'tag-fb' }}">{{ 'API Key 已配置' if has_football_key else 'ESPN 免 Key 兜底' }}</span>
+            <span>阵容与伤停情报</span>
+            <span class="{{ 'tag-on' if has_football_key else 'tag-fb' }}">{{ '深度情报已接通' if has_football_key else '实时同步' }}</span>
           </div>
           <div class="status-pop-row">
-            <span>D5 舆情抽取</span>
-            <span class="{{ 'tag-on' if has_llm_key else 'tag-fb' }}">{{ '已接大模型 LLM' if has_llm_key else '本地规则引擎' }}</span>
+            <span>新闻智能解读</span>
+            <span class="{{ 'tag-on' if has_llm_key else 'tag-fb' }}">{{ 'AI 深度解读' if has_llm_key else '自动要点提取' }}</span>
           </div>
         </div>
 
@@ -54,7 +54,7 @@
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M6 1.5V10.5M1.5 6H10.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
           </svg>
-          自定义对阵 / 演示
+          自选比赛
         </button>
       </div>
     </div>
@@ -74,8 +74,20 @@
           </svg>
         </button>
       </div>
-      <div id="fixture-scroller" class="fixture-scroller">
-        <div class="fixture-empty">正在拉取未来 7 天真实赛程...</div>
+      <div class="fixture-rail">
+        <button id="ticker-prev-btn" class="ticker-scroll-btn prev" type="button" onclick="scrollFixtures(-1)" title="查看前面比赛" aria-label="向左滑动查看前面比赛" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div id="fixture-scroller" class="fixture-scroller">
+          <div class="fixture-empty">正在同步未来 7 天赛程...</div>
+        </div>
+        <button id="ticker-next-btn" class="ticker-scroll-btn next" type="button" onclick="scrollFixtures(1)" title="滑动查看更多后续比赛" aria-label="向右滑动查看后续比赛">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
@@ -88,15 +100,54 @@
 
   <!-- PAGE 1: PREDICT WORKBENCH -->
   <main id="page-predict" class="main-wrap">
-    <!-- Loading Skeleton -->
-    <div id="loading-skeleton" class="loading-card hidden" role="status" aria-live="polite">
-      <div class="loading-head">
-        <span class="spinner"></span>
-        <span id="loading-skeleton-text">正在并行拉取战力、赔率、伤停与新闻并运行 Dixon-Coles 引擎...</span>
+    <!-- Broadcast Stadium Tactical Radar Loader -->
+    <div id="loading-skeleton" class="stadium-loader hidden" role="status" aria-live="polite">
+      <div class="loader-pitch-bg" aria-hidden="true">
+        <svg viewBox="0 0 640 220" preserveAspectRatio="xMidYMid slice">
+          <g stroke="rgba(255,255,255,0.12)" stroke-width="1.3" fill="none">
+            <rect x="20" y="16" width="600" height="188" rx="4"/>
+            <line x1="320" y1="16" x2="320" y2="204"/>
+            <circle cx="320" cy="110" r="46"/>
+            <rect x="20" y="54" width="76" height="112"/>
+            <rect x="544" y="54" width="76" height="112"/>
+          </g>
+        </svg>
+        <div class="loader-scan-beam"></div>
       </div>
-      <div class="skel-bar" style="width:62%;"></div>
-      <div class="skel-bar" style="width:88%;height:12px;"></div>
-      <div class="skel-bar" style="width:45%;height:12px;"></div>
+
+      <div class="loader-inner">
+        <div class="radar-orb" aria-hidden="true">
+          <div class="radar-ring r1"></div>
+          <div class="radar-ring r2"></div>
+          <div class="radar-sweep"></div>
+          <span class="beacon b1"></span>
+          <span class="beacon b2"></span>
+          <span class="beacon b3"></span>
+          <div class="ball-core">
+            <svg class="soccer-spin" width="34" height="34" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.5" fill="#f6fbf8" stroke="#144A32" stroke-width="2.2"/>
+              <polygon points="20,12 26.5,16.8 24,24.2 16,24.2 13.5,16.8" fill="#144A32"/>
+              <line x1="20" y1="12" x2="20" y2="3" stroke="#144A32" stroke-width="1.6"/>
+              <line x1="26.5" y1="16.8" x2="36" y2="14" stroke="#144A32" stroke-width="1.6"/>
+              <line x1="24" y1="24.2" x2="31" y2="33" stroke="#144A32" stroke-width="1.6"/>
+              <line x1="16" y1="24.2" x2="9" y2="33" stroke="#144A32" stroke-width="1.6"/>
+              <line x1="13.5" y1="16.8" x2="4" y2="14" stroke="#144A32" stroke-width="1.6"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="loader-copy">
+          <div class="loader-kicker"><span class="live-pulse"></span>战术推演引擎运行中</div>
+          <div id="loading-skeleton-text" class="loader-title">正在汇总球队实力、伤停名单、盘口与赛前新闻，生成本场前瞻...</div>
+          <div class="loader-steps" id="loader-steps">
+            <span class="loader-step active" data-step="0">① 球队实力与战绩</span>
+            <span class="loader-step" data-step="1">② 近 30 天首发与定妆照</span>
+            <span class="loader-step" data-step="2">③ 赛前盘口与热点新闻</span>
+            <span class="loader-step" data-step="3">④ 90 分钟比分与对位</span>
+          </div>
+          <div class="loader-progress-track"><div class="loader-progress-glow"></div></div>
+        </div>
+      </div>
     </div>
 
     <!-- Clean Empty / Welcome State -->
@@ -108,13 +159,10 @@
           <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.5"/>
         </svg>
       </div>
-      <h1>选择一场比赛，立刻生成赛前多维研判</h1>
-      <p id="welcome-ticker-hint">点击上方真实赛程条中的任意对阵即可实时推演；也可以点击右上角自定义任意球队与赔率，或直接体验下方离线标杆案例。</p>
+      <h1>挑一场比赛，看看赛前谁更有胜算</h1>
+      <p id="welcome-ticker-hint">点击上方近期赛程中的任意场次，即可查看胜平负预测、比分概率、主力伤停与赛前热点；也可以点击下方按钮自选任意球队分析。</p>
       <div class="demo-strip">
-        <button class="btn-secondary" onclick="runDemo('schalke_early')">① 沙尔克 vs 多特（鲁尔德比早盘）</button>
-        <button class="btn-secondary" onclick="runDemo('schalke_final')">② 沙尔克 vs 多特（官宣轮休看 Diff）</button>
-        <button class="btn-secondary" onclick="runDemo('manutd_protest')">③ 曼联连败+球迷围堵大巴（高压催化）</button>
-        <button class="btn-primary" onclick="openCustomModal()">输入自定义对阵</button>
+        <button class="btn-primary" onclick="openCustomModal()">自选球队分析</button>
       </div>
     </section>
 
@@ -124,11 +172,11 @@
       <div id="hero-container"></div>
 
       <div class="subnav-row">
-        <div class="sub-tabs" role="tablist" aria-label="预测深度拆解">
-          <button id="sub-overview" class="sub-tab-btn active" onclick="setSubTab('overview')">核心五维与伤停</button>
-          <button id="sub-matrix" class="sub-tab-btn" onclick="setSubTab('matrix')">0–5 比分矩阵</button>
-          <button id="sub-radar" class="sub-tab-btn" onclick="setSubTab('radar')">五维能力雷达</button>
-          <button id="sub-news" class="sub-tab-btn" onclick="setSubTab('news')">赛前新闻核验</button>
+        <div class="sub-tabs" role="tablist" aria-label="赛前深度拆解">
+          <button id="sub-overview" class="sub-tab-btn active" onclick="setSubTab('overview')">五大看点与伤停</button>
+          <button id="sub-matrix" class="sub-tab-btn" onclick="setSubTab('matrix')">比分概率分布</button>
+          <button id="sub-radar" class="sub-tab-btn" onclick="setSubTab('radar')">综合能力对比</button>
+          <button id="sub-news" class="sub-tab-btn" onclick="setSubTab('news')">赛前热点新闻</button>
         </div>
         <span id="predict-elapsed" class="elapsed-meta num"></span>
       </div>
@@ -137,17 +185,17 @@
     </div>
   </main>
 
-  <!-- PAGE 2: HISTORY & CALIBRATION -->
+  <!-- PAGE 2: HISTORY & REVIEW -->
   <main id="page-history" class="main-wrap hidden">
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2 class="panel-title">历史校准指标与五维留一法（Leave-One-Factor-Out）功过榜</h2>
-          <div class="panel-sub">自动评估模型相对收盘市场的 Brier 技巧分与单因子边际贡献</div>
+          <h2 class="panel-title">历史预测准度与五大看点表现</h2>
+          <div class="panel-sub">汇总已完赛场次的命中率、相对机构盘口的优势，以及各项看点实际帮了多少忙</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span id="sync-status" class="panel-sub"></span>
-          <button id="sync-results-btn" class="btn-primary" onclick="syncFinishedResults(false)">↻ 自动同步已完赛比分并入库</button>
+          <button id="sync-results-btn" class="btn-primary" onclick="syncFinishedResults(false)">↻ 自动同步最新完赛比分</button>
         </div>
       </div>
 
@@ -157,8 +205,8 @@
 
     <section class="panel">
       <div class="panel-head">
-        <h2 class="panel-title">历史预测记录、快照回看与手工复盘</h2>
-        <span class="panel-sub">点击右侧「快照」可回看该场早盘至临场的多次预测演变</span>
+        <h2 class="panel-title">历史预测记录与赛后复盘</h2>
+        <span class="panel-sub">点击右侧「赛前变化」可回看该场从早盘到首发公布后的走势演变</span>
       </div>
       <div class="table-scroll">
         <table class="history-table">
@@ -167,11 +215,11 @@
               <th>日期</th>
               <th>对阵</th>
               <th>赛事</th>
-              <th>最终胜/平/负</th>
-              <th>UVI</th>
-              <th>90 分钟实果 / 录入复盘</th>
-              <th>Brier / BSS</th>
-              <th>快照</th>
+              <th>赛前胜/平/负预测</th>
+              <th>爆冷指数</th>
+              <th>90 分钟赛果 / 录入比分</th>
+              <th>预测表现</th>
+              <th>走势记录</th>
             </tr>
           </thead>
           <tbody id="history-tbody"></tbody>
@@ -180,13 +228,13 @@
     </section>
   </main>
 
-  <!-- MODAL 1: CUSTOM MATCH / MANUAL ODDS / OFFLINE DEMOS -->
+  <!-- MODAL 1: CUSTOM MATCH & MANUAL ODDS -->
   <div id="custom-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCustomModal()">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-modal-title">
       <div class="modal-head">
         <div>
-          <h3 id="custom-modal-title">自定义对阵、手工赔率与标杆演示</h3>
-          <p>支持中英文队名或简称；留空赔率将自动免 Key 抓取或降级为 ClubElo/ML 纯基本面</p>
+          <h3 id="custom-modal-title">自选比赛分析</h3>
+          <p>支持中英文队名或常见简称；盘口可留空，系统会自动同步或仅凭球队实力推演</p>
         </div>
         <button class="modal-close" aria-label="关闭弹窗" onclick="closeCustomModal()">×</button>
       </div>
@@ -213,37 +261,28 @@
             <input id="kickoff_date" type="date" class="num" />
           </div>
           <div class="form-field">
-            <label for="competition_hint">赛事（可留空自动推断）</label>
+            <label for="competition_hint">赛事（可留空自动识别）</label>
             <input id="competition_hint" type="text" placeholder="英超 / 德甲 / 德国杯 / 欧冠" />
           </div>
         </div>
 
         <details class="odds-details">
-          <summary>+ 可选：手工填入赛前市场赔率（留空自动抓取）</summary>
+          <summary>+ 可选：手动填入赛前赔率（不填则自动获取）</summary>
           <div class="odds-grid">
-            <div class="form-field"><label for="odds_h">主胜欧赔</label><input id="odds_h" class="num" type="number" step="0.01" placeholder="1.85" /></div>
-            <div class="form-field"><label for="odds_d">平局欧赔</label><input id="odds_d" class="num" type="number" step="0.01" placeholder="3.70" /></div>
-            <div class="form-field"><label for="odds_a">客胜欧赔</label><input id="odds_a" class="num" type="number" step="0.01" placeholder="4.10" /></div>
-            <div class="form-field"><label for="odds_o25">大 2.5 球</label><input id="odds_o25" class="num" type="number" step="0.01" placeholder="1.72" /></div>
-            <div class="form-field"><label for="odds_u25">小 2.5 球</label><input id="odds_u25" class="num" type="number" step="0.01" placeholder="2.15" /></div>
+            <div class="form-field"><label for="odds_h">主胜赔率</label><input id="odds_h" class="num" type="number" step="0.01" placeholder="1.85" /></div>
+            <div class="form-field"><label for="odds_d">平局赔率</label><input id="odds_d" class="num" type="number" step="0.01" placeholder="3.70" /></div>
+            <div class="form-field"><label for="odds_a">客胜赔率</label><input id="odds_a" class="num" type="number" step="0.01" placeholder="4.10" /></div>
+            <div class="form-field"><label for="odds_o25">全场 3 球及以上</label><input id="odds_o25" class="num" type="number" step="0.01" placeholder="1.72" /></div>
+            <div class="form-field"><label for="odds_u25">全场 2 球及以下</label><input id="odds_u25" class="num" type="number" step="0.01" placeholder="2.15" /></div>
           </div>
         </details>
 
         <div class="modal-actions">
           <div class="check-row">
-            <label><input id="force_refresh" type="checkbox" /> 强制刷新缓存</label>
+            <label><input id="force_refresh" type="checkbox" /> 重新拉取最新情报</label>
             <label><input id="neutral_venue" type="checkbox" /> 中立场</label>
           </div>
-          <button id="predict-submit-btn" class="btn-primary" onclick="runLivePredict()">开始实时预测</button>
-        </div>
-
-        <div class="modal-demo-box">
-          <div class="modal-demo-title">离线标杆演示（零网络秒出，验证德比压缩、临场轮休 Diff 与高压催化）：</div>
-          <div class="modal-demo-btns">
-            <button class="btn-secondary" onclick="runDemo('schalke_early')">① 沙尔克 vs 多特（早盘）</button>
-            <button class="btn-secondary" onclick="runDemo('schalke_final')">② 沙尔克 vs 多特（轮休 Diff）</button>
-            <button class="btn-secondary" onclick="runDemo('manutd_protest')">③ 曼联围堵大巴（高压催化）</button>
-          </div>
+          <button id="predict-submit-btn" class="btn-primary" onclick="runLivePredict()">生成赛前前瞻</button>
         </div>
       </div>
     </div>
@@ -254,10 +293,10 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
       <div class="modal-head">
         <div>
-          <h3 id="snapshot-modal-title">历史预测快照</h3>
-          <p>按时间顺序展示该场比赛保存的全部阶段快照与概率演变</p>
+          <h3 id="snapshot-modal-title">赛前走势记录</h3>
+          <p>按时间顺序回顾本场从赛前早盘到临场首发的预测变化</p>
         </div>
-        <button class="modal-close" aria-label="关闭快照弹窗" onclick="closeSnapshotModal()">×</button>
+        <button class="modal-close" aria-label="关闭弹窗" onclick="closeSnapshotModal()">×</button>
       </div>
       <div id="snapshot-modal-body" class="modal-body"></div>
     </div>
@@ -266,6 +305,6 @@
   <!-- Toast Notification Stack -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

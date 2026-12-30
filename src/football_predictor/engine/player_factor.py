@@ -125,7 +125,7 @@ def compute_player_factor(
     delta_a = max(-cap_a, min(cap_a, beta_att * a_att - beta_def * h_def))
 
     if h_meta["players_evaluated"] == 0 and a_meta["players_evaluated"] == 0:
-        explanation = "未获取到核心球员明细，D2 维度已降级为中性（0 残差）。"
+        explanation = "暂未同步到双方核心球员名单，本项暂按均势处理。"
     else:
         h_hl = "、".join(h_meta["highlights"]) if h_meta["highlights"] else "核心基本齐整且状态平稳"
         a_hl = "、".join(a_meta["highlights"]) if a_meta["highlights"] else "核心基本齐整且状态平稳"

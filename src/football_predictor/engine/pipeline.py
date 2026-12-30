@@ -265,16 +265,16 @@ class PredictionEngine:
                     abs(formula_final_probs.away - ml_out.ml_probs.away),
                 )
                 if f_top == m_top and max_gap < 0.05:
-                    agree_txt = f"公式与 ML 观点一致（均看{f_top}，最大分歧仅 {max_gap*100:.1f}%）"
+                    agree_txt = f"综合战术模型与 AI 大数据观点一致（均看好{f_top}，分歧仅 {max_gap*100:.1f}%）"
                 elif f_top == m_top:
-                    agree_txt = f"公式与 ML 方向一致（均看{f_top}），但胜率把握度相差 {max_gap*100:.1f}%"
+                    agree_txt = f"两套模型方向一致（均看好{f_top}），但把握度相差 {max_gap*100:.1f}%"
                 else:
-                    agree_txt = f"注意分歧：公式偏{f_top}、ML偏{m_top}（最大分歧 {max_gap*100:.1f}%）"
+                    agree_txt = f"两套模型出现分歧：战术模型偏向{f_top}，AI 大数据偏向{m_top}（相差 {max_gap*100:.1f}%）"
 
                 if active_mode == "ML_FUSION_PRIMARY":
-                    mode_txt = "无赔率场景已自动启用 ML 融合引擎（6,711 场盲测显著跑赢纯公式 p=0.004）并叠加实时 D2 伤停与 D5 舆情。"
+                    mode_txt = "本场暂无赛前盘口，已自动启用 AI 大数据增强预测，并叠加最新伤停与赛前热点新闻。"
                 else:
-                    mode_txt = "含赔率场景以盲测冠军 Dixon-Coles 混合公式为主概率，ML 模型作同屏交叉验证参考。"
+                    mode_txt = "本场以综合战术分析为主结论，AI 历史大数据同步提供交叉参考。"
 
                 model_comparison = ModelComparisonInfo(
                     formula_probs=formula_final_probs,
@@ -376,16 +376,16 @@ class PredictionEngine:
         ml_fusion_active: bool = False,
     ) -> str:
         if anchor_source == "MARKET_ODDS":
-            anchor_cn = "去水市场赔率先验"
+            anchor_cn = "赛前盘口走势"
         elif ml_fusion_active:
-            anchor_cn = "10 赛季机器学习融合基线（无赔率自动升级）"
+            anchor_cn = "10 赛季欧洲联赛 AI 大数据"
         else:
-            anchor_cn = "ClubElo 跨级别纯基本面基线"
+            anchor_cn = "球队长期实力排名"
         parts = [
-            f"本场 {ctx.home.display_name} vs {ctx.away.display_name}（{ctx.competition.name}，90分钟常规赛果）"
-            f"以{anchor_cn}为锚点，综合五大维度残差后给出胜/平/负概率 "
+            f"本场 {ctx.home.display_name} 对阵 {ctx.away.display_name}（{ctx.competition.name}，90 分钟常规时间），"
+            f"结合{anchor_cn}与五大核心看点，预计胜/平/负概率为 "
             f"{final_probs.home*100:.1f}% / {final_probs.draw*100:.1f}% / {final_probs.away*100:.1f}%。",
-            f"波动预警：{uvi_headline}。",
+            f"【{uvi_headline}】。",
         ]
         if news_note:
             parts.append(news_note)

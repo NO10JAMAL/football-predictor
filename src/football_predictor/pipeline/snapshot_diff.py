@@ -49,6 +49,14 @@ def compute_snapshot_diff(
                 )
             )
 
+    avail_cn = {
+        PlayerAvailability.CONFIRMED_XI: "官宣首发",
+        PlayerAvailability.PROBABLE: "预计首发",
+        PlayerAvailability.DOUBTFUL: "出战成疑",
+        PlayerAvailability.OUT: "伤停缺阵",
+        PlayerAvailability.BENCHED: "替补轮休",
+    }
+
     # 2. Key player lineup / availability changes (captures cup rotation & late injury)
     player_changes: list[str] = []
     for side_label, prev_team, curr_team in (
@@ -59,9 +67,10 @@ def compute_snapshot_diff(
         for p in curr_team.key_players:
             old_avail = prev_map.get(p.player_name)
             if old_avail is not None and old_avail != p.availability:
+                old_lbl = avail_cn.get(old_avail, "赛前状态")
                 if p.availability in (PlayerAvailability.BENCHED, PlayerAvailability.OUT):
                     tag = "突发替补轮休" if p.availability == PlayerAvailability.BENCHED else "确认伤缺"
-                    player_changes.append(f"{side_label}核心 {p.player_name} 由 {old_avail.value} 变为 {tag}")
+                    player_changes.append(f"{side_label}核心 {p.player_name} 从{old_lbl}变为{tag}")
                 elif old_avail in (PlayerAvailability.DOUBTFUL, PlayerAvailability.OUT):
                     player_changes.append(f"{side_label}核心 {p.player_name} 确认进入首发/复出")
 
@@ -77,11 +86,11 @@ def compute_snapshot_diff(
         mag = max(abs(diff_h), abs(diff_a))
 
         if dim_code == "D2_KEY_PLAYERS" and (player_changes or mag >= 0.01):
-            detail = "；".join(player_changes[:4]) if player_changes else "核心球员状态或阵容完整度更新"
+            detail = "；".join(player_changes[:4]) if player_changes else "核心球员出勤与首发名单更新"
             drivers.append(
                 ChangeDriver(
                     dimension="D2_KEY_PLAYERS",
-                    summary=f"首发/伤停变化（{detail}），攻防残差变动 主{diff_h:+.3f}/客{diff_a:+.3f}。",
+                    summary=f"阵容与伤停出现变动：{detail}。",
                     magnitude=round(max(mag, 0.05 if player_changes else 0.0), 4),
                 )
             )
@@ -89,11 +98,11 @@ def compute_snapshot_diff(
             prev_keys = {e.event_key for e in prev_d.cited_events}
             new_events = [e for e in curr_d.cited_events if e.event_key not in prev_keys]
             if new_events or mag >= 0.01 or abs(curr_d.volatility_boost - prev_d.volatility_boost) >= 5:
-                ev_txt = "；".join(e.summary for e in new_events[:2]) if new_events else "赛前舆情权重或波动率更新"
+                ev_txt = "；".join(e.summary for e in new_events[:2]) if new_events else "赛前新闻与更衣室动态更新"
                 drivers.append(
                     ChangeDriver(
                         dimension="D5_NEWS_AND_CATALYST",
-                        summary=f"新增/更新赛前事件：{ev_txt}（波动率变化 {curr_d.volatility_boost - prev_d.volatility_boost:+.1f}）。",
+                        summary=f"赛前热点动态更新：{ev_txt}。",
                         magnitude=round(max(mag, abs(curr_d.volatility_boost - prev_d.volatility_boost) / 100.0), 4),
                     )
                 )
@@ -101,7 +110,7 @@ def compute_snapshot_diff(
             drivers.append(
                 ChangeDriver(
                     dimension=dim_code,
-                    summary=f"{curr_d.label}残差更新：主{diff_h:+.3f} / 客{diff_a:+.3f}。",
+                    summary=f"{curr_d.label}评估较早盘出现明显变化。",
                     magnitude=round(mag, 4),
                 )
             )
@@ -110,7 +119,7 @@ def compute_snapshot_diff(
         drivers.append(
             ChangeDriver(
                 dimension="NO_MATERIAL_CHANGE",
-                summary="两次快照之间核心指标、首发与舆情无显著变化，概率保持稳定。",
+                summary="与上次查看相比，球队首发、伤停与赔率基本没有明显变化，胜率判断保持稳定。",
                 magnitude=0.0,
             )
         )

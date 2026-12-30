@@ -214,7 +214,7 @@ teams:
     display_en: "Borussia Monchengladbach"
     clubelo_name: "Gladbach"
     league_code: "BUNDESLIGA"
-    aliases: ["门兴格拉德巴赫", "门兴", "Borussia Monchengladbach", "Gladbach", "BMG"]
+    aliases: ["门兴格拉德巴赫", "门兴", "Borussia Monchengladbach", "Borussia Mönchengladbach", "Gladbach", "BMG"]
   - id: "vfl_wolfsburg"
     display_zh: "沃尔夫斯堡"
     display_en: "VfL Wolfsburg"
@@ -231,8 +231,8 @@ teams:
     display_zh: "汉堡"
     display_en: "Hamburger SV"
     clubelo_name: "Hamburg"
-    league_code: "BUNDESLIGA2"
-    aliases: ["汉堡", "北大王", "Hamburger SV", "Hamburg", "HSV"]
+    league_code: "BUNDESLIGA"
+    aliases: ["汉堡", "北大王", "Hamburger SV", "Hamburg SV", "Hamburg", "HSV"]
   - id: "fc_st_pauli"
     display_zh: "圣保利"
     display_en: "FC St. Pauli"
@@ -255,8 +255,8 @@ teams:
     display_zh: "科隆"
     display_en: "1. FC Koln"
     clubelo_name: "Koeln"
-    league_code: "BUNDESLIGA2"
-    aliases: ["科隆", "1. FC Koln", "FC Koln", "Cologne", "Koeln"]
+    league_code: "BUNDESLIGA"
+    aliases: ["科隆", "1. FC Koln", "1. FC Köln", "FC Koln", "FC Cologne", "Cologne", "Koeln"]
   - id: "mainz_05"
     display_zh: "美因茨"
     display_en: "Mainz 05"
@@ -281,6 +281,18 @@ teams:
     clubelo_name: "Bochum"
     league_code: "BUNDESLIGA"
     aliases: ["波鸿", "VfL Bochum", "Bochum"]
+  - id: "paderborn"
+    display_zh: "帕德博恩"
+    display_en: "SC Paderborn 07"
+    clubelo_name: "Paderborn"
+    league_code: "BUNDESLIGA"
+    aliases: ["帕德博恩", "SC Paderborn 07", "SC Paderborn", "Paderborn"]
+  - id: "elversberg"
+    display_zh: "埃弗斯堡"
+    display_en: "SV Elversberg"
+    clubelo_name: "Elversberg"
+    league_code: "BUNDESLIGA"
+    aliases: ["埃弗斯堡", "SV Elversberg", "Elversberg"]
 
   # ==================== 西甲 / 西乙 ====================
   - id: "real_madrid"
@@ -300,7 +312,7 @@ teams:
     display_en: "Atletico Madrid"
     clubelo_name: "Atletico"
     league_code: "LA_LIGA"
-    aliases: ["马德里竞技", "马竞", "床单军团", "Atletico Madrid", "Atletico", "Atleti"]
+    aliases: ["马德里竞技", "马竞", "床单军团", "Atletico Madrid", "Atlético Madrid", "Atlético de Madrid", "Atletico", "Atleti"]
   - id: "athletic_bilbao"
     display_zh: "毕尔巴鄂竞技"
     display_en: "Athletic Bilbao"
@@ -366,7 +378,49 @@ teams:
     display_en: "Getafe"
     clubelo_name: "Getafe"
     league_code: "LA_LIGA"
-    aliases: ["赫塔费", "Getafe"]
+    aliases: ["赫塔费", "Getafe", "Getafe CF"]
+  - id: "rayo_vallecano"
+    display_zh: "巴列卡诺"
+    display_en: "Rayo Vallecano"
+    clubelo_name: "Rayo Vallecano"
+    league_code: "LA_LIGA"
+    aliases: ["巴列卡诺", "闪电", "Rayo Vallecano", "Rayo"]
+  - id: "alaves"
+    display_zh: "阿拉维斯"
+    display_en: "Alaves"
+    clubelo_name: "Alaves"
+    league_code: "LA_LIGA"
+    aliases: ["阿拉维斯", "Alaves", "Alavés", "Deportivo Alaves", "Deportivo Alavés"]
+  - id: "levante"
+    display_zh: "莱万特"
+    display_en: "Levante"
+    clubelo_name: "Levante"
+    league_code: "LA_LIGA"
+    aliases: ["莱万特", "Levante", "Levante UD"]
+  - id: "elche"
+    display_zh: "埃尔切"
+    display_en: "Elche"
+    clubelo_name: "Elche"
+    league_code: "LA_LIGA"
+    aliases: ["埃尔切", "Elche", "Elche CF"]
+  - id: "malaga"
+    display_zh: "马拉加"
+    display_en: "Malaga"
+    clubelo_name: "Malaga"
+    league_code: "LA_LIGA"
+    aliases: ["马拉加", "Malaga", "Málaga", "Malaga CF", "Málaga CF"]
+  - id: "deportivo"
+    display_zh: "拉科鲁尼亚"
+    display_en: "Deportivo La Coruna"
+    clubelo_name: "Depor"
+    league_code: "LA_LIGA"
+    aliases: ["拉科鲁尼亚", "拉科", "Deportivo", "Deportivo La Coruna", "Deportivo La Coruña"]
+  - id: "racing_santander"
+    display_zh: "桑坦德竞技"
+    display_en: "Racing Santander"
+    clubelo_name: "Santander"
+    league_code: "LA_LIGA"
+    aliases: ["桑坦德竞技", "桑坦德", "Racing Santander", "Racing de Santander"]
 
   # ==================== 意甲 ====================
   - id: "inter_milan"
@@ -374,7 +428,7 @@ teams:
     display_en: "Inter Milan"
     clubelo_name: "Inter"
     league_code: "SERIE_A"
-    aliases: ["国际米兰", "国米", "蓝黑军团", "Inter Milan", "Inter", "FC Internazionale"]
+    aliases: ["国际米兰", "国米", "蓝黑军团", "Inter Milan", "Inter", "Internazionale", "FC Internazionale"]
   - id: "ac_milan"
     display_zh: "AC米兰"
     display_en: "AC Milan"
@@ -429,6 +483,66 @@ teams:
     clubelo_name: "Torino"
     league_code: "SERIE_A"
     aliases: ["都灵", "公牛", "Torino"]
+  - id: "cagliari"
+    display_zh: "卡利亚里"
+    display_en: "Cagliari"
+    clubelo_name: "Cagliari"
+    league_code: "SERIE_A"
+    aliases: ["卡利亚里", "Cagliari"]
+  - id: "como"
+    display_zh: "科莫"
+    display_en: "Como"
+    clubelo_name: "Como"
+    league_code: "SERIE_A"
+    aliases: ["科莫", "Como", "Como 1907"]
+  - id: "frosinone"
+    display_zh: "弗罗西诺内"
+    display_en: "Frosinone"
+    clubelo_name: "Frosinone"
+    league_code: "SERIE_A"
+    aliases: ["弗罗西诺内", "Frosinone"]
+  - id: "genoa"
+    display_zh: "热那亚"
+    display_en: "Genoa"
+    clubelo_name: "Genoa"
+    league_code: "SERIE_A"
+    aliases: ["热那亚", "Genoa"]
+  - id: "lecce"
+    display_zh: "莱切"
+    display_en: "Lecce"
+    clubelo_name: "Lecce"
+    league_code: "SERIE_A"
+    aliases: ["莱切", "Lecce", "US Lecce"]
+  - id: "monza"
+    display_zh: "蒙扎"
+    display_en: "Monza"
+    clubelo_name: "Monza"
+    league_code: "SERIE_A"
+    aliases: ["蒙扎", "Monza", "AC Monza"]
+  - id: "parma"
+    display_zh: "帕尔马"
+    display_en: "Parma"
+    clubelo_name: "Parma"
+    league_code: "SERIE_A"
+    aliases: ["帕尔马", "Parma", "Parma Calcio"]
+  - id: "sassuolo"
+    display_zh: "萨索洛"
+    display_en: "Sassuolo"
+    clubelo_name: "Sassuolo"
+    league_code: "SERIE_A"
+    aliases: ["萨索洛", "绿黑军团", "Sassuolo"]
+  - id: "udinese"
+    display_zh: "乌迪内斯"
+    display_en: "Udinese"
+    clubelo_name: "Udinese"
+    league_code: "SERIE_A"
+    aliases: ["乌迪内斯", "乌鸡", "Udinese"]
+  - id: "venezia"
+    display_zh: "威尼斯"
+    display_en: "Venezia"
+    clubelo_name: "Venezia"
+    league_code: "SERIE_A"
+    aliases: ["威尼斯", "Venezia"]
 
   # ==================== 法甲与欧洲其他欧战常客 ====================
   - id: "paris_saint_germain"
@@ -467,6 +581,72 @@ teams:
     clubelo_name: "Nice"
     league_code: "LIGUE_1"
     aliases: ["尼斯", "OGC Nice", "Nice"]
+  - id: "auxerre"
+    display_zh: "欧塞尔"
+    display_en: "AJ Auxerre"
+    clubelo_name: "Auxerre"
+    league_code: "LIGUE_1"
+    aliases: ["欧塞尔", "AJ Auxerre", "Auxerre"]
+  - id: "brest"
+    display_zh: "布雷斯特"
+    display_en: "Brest"
+    clubelo_name: "Brest"
+    league_code: "LIGUE_1"
+    aliases: ["布雷斯特", "Stade Brestois", "Brest"]
+  - id: "le_havre"
+    display_zh: "勒阿弗尔"
+    display_en: "Le Havre AC"
+    clubelo_name: "Le Havre"
+    league_code: "LIGUE_1"
+    aliases: ["勒阿弗尔", "Le Havre AC", "Le Havre"]
+  - id: "le_mans"
+    display_zh: "勒芒"
+    display_en: "Le Mans"
+    clubelo_name: "Le Mans"
+    league_code: "LIGUE_1"
+    aliases: ["勒芒", "Le Mans", "Le Mans FC"]
+  - id: "lens"
+    display_zh: "朗斯"
+    display_en: "Lens"
+    clubelo_name: "Lens"
+    league_code: "LIGUE_1"
+    aliases: ["朗斯", "RC Lens", "Lens"]
+  - id: "lorient"
+    display_zh: "洛里昂"
+    display_en: "Lorient"
+    clubelo_name: "Lorient"
+    league_code: "LIGUE_1"
+    aliases: ["洛里昂", "FC Lorient", "Lorient"]
+  - id: "paris_fc"
+    display_zh: "巴黎FC"
+    display_en: "Paris FC"
+    clubelo_name: "Paris FC"
+    league_code: "LIGUE_1"
+    aliases: ["巴黎FC", "Paris FC"]
+  - id: "rennes"
+    display_zh: "雷恩"
+    display_en: "Stade Rennais"
+    clubelo_name: "Rennes"
+    league_code: "LIGUE_1"
+    aliases: ["雷恩", "Stade Rennais", "Rennes"]
+  - id: "strasbourg"
+    display_zh: "斯特拉斯堡"
+    display_en: "Strasbourg"
+    clubelo_name: "Strasbourg"
+    league_code: "LIGUE_1"
+    aliases: ["斯特拉斯堡", "RC Strasbourg", "Strasbourg"]
+  - id: "toulouse"
+    display_zh: "图卢兹"
+    display_en: "Toulouse"
+    clubelo_name: "Toulouse"
+    league_code: "LIGUE_1"
+    aliases: ["图卢兹", "Toulouse", "Toulouse FC"]
+  - id: "troyes"
+    display_zh: "特鲁瓦"
+    display_en: "Troyes"
+    clubelo_name: "Troyes"
+    league_code: "LIGUE_1"
+    aliases: ["特鲁瓦", "Troyes", "ESTAC Troyes"]
   - id: "ajax"
     display_zh: "阿贾克斯"
     display_en: "AFC Ajax"

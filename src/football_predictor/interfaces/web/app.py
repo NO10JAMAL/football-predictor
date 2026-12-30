@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from football_predictor.domain.config_loader import AppSettings, get_settings, load_model_params
 from football_predictor.domain.schemas import MatchQueryRequest, PredictionStage
+from football_predictor.interfaces.web.player_photos import enrich_match_player_headshots
 from football_predictor.interfaces.web.team_visuals import (
     DEFAULT_AWAY_COLOR,
     DEFAULT_HOME_COLOR,
@@ -107,11 +108,18 @@ def create_app(
     async def api_predict(req: MatchQueryRequest) -> dict[str, Any]:
         t0 = time.perf_counter()
         report, diff, ctx = await orchestrator.predict_match(req)
+        match_meta = build_match_visual_meta(ctx, app_repo, orchestrator.resolver)
+        await enrich_match_player_headshots(
+            match_meta,
+            adapter=orchestrator.football_api,
+            repo=app_repo,
+            league_code=ctx.competition.code,
+        )
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         return {
             "report": report.model_dump(mode="json"),
             "diff": diff.model_dump(mode="json") if diff else None,
-            "match_meta": build_match_visual_meta(ctx, app_repo, orchestrator.resolver),
+            "match_meta": match_meta,
             "elapsed_ms": elapsed_ms,
         }
 
@@ -153,6 +161,7 @@ def create_app(
                 live_color=fx.get("home_color"),
                 live_alt_color=fx.get("home_alt_color"),
                 is_home=True,
+                identity=h_id,
             )
             a_vis = resolve_team_visual(
                 a_id.team_id,
@@ -163,6 +172,7 @@ def create_app(
                 live_color=fx.get("away_color"),
                 live_alt_color=fx.get("away_alt_color"),
                 is_home=False,
+                identity=a_id,
             )
             hc, ac = ensure_distinct_pair_colors(
                 str(h_vis["color"] or DEFAULT_HOME_COLOR),
@@ -193,8 +203,8 @@ def create_app(
         for m in rows:
             h_id = orchestrator.resolver.resolve(str(m.get("home_team_id") or m.get("home_team_name") or ""))
             a_id = orchestrator.resolver.resolve(str(m.get("away_team_id") or m.get("away_team_name") or ""))
-            hv = resolve_team_visual(h_id.team_id, h_id.display_en, h_id.league_code, repo=app_repo, is_home=True)
-            av = resolve_team_visual(a_id.team_id, a_id.display_en, a_id.league_code, repo=app_repo, is_home=False)
+            hv = resolve_team_visual(h_id.team_id, h_id.display_en, h_id.league_code, repo=app_repo, is_home=True, identity=h_id)
+            av = resolve_team_visual(a_id.team_id, a_id.display_en, a_id.league_code, repo=app_repo, is_home=False, identity=a_id)
             enriched.append(
                 {
                     **m,

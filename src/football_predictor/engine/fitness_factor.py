@@ -104,14 +104,21 @@ def compute_fitness_factor(
     h_disp = round(max(1.5, min(9.5, 8.8 - f_h * 0.65)), 1)
     a_disp = round(max(1.5, min(9.5, 8.8 - f_a * 0.65)), 1)
 
+    def _fatigue_tag(val: float) -> str:
+        if val >= 6.0:
+            return "体能亮红灯"
+        if val >= 3.2:
+            return "赛程偏密"
+        return "体能充沛"
+
     if not h_meta["data_available"] and not a_meta["data_available"]:
-        explanation = "双方缺少近 14 天赛程密度数据，D3 体能维度已降级为中性。"
+        explanation = "暂缺近两周赛程记录，体能储备暂按均势处理。"
     else:
         explanation = (
             f"{ctx.home.display_name}休整 {ctx.home.schedule_fitness.rest_days} 天"
-            f"（7天{ctx.home.schedule_fitness.matches_last_7d}赛 / 14天{ctx.home.schedule_fitness.matches_last_14d}赛，负荷 {f_h:.1f}）；"
+            f"（近 7 天 {ctx.home.schedule_fitness.matches_last_7d} 战、14 天 {ctx.home.schedule_fitness.matches_last_14d} 战，{_fatigue_tag(f_h)}）；"
             f"{ctx.away.display_name}休整 {ctx.away.schedule_fitness.rest_days} 天"
-            f"（7天{ctx.away.schedule_fitness.matches_last_7d}赛 / 14天{ctx.away.schedule_fitness.matches_last_14d}赛，负荷 {f_a:.1f}）。"
+            f"（近 7 天 {ctx.away.schedule_fitness.matches_last_7d} 战、14 天 {ctx.away.schedule_fitness.matches_last_14d} 战，{_fatigue_tag(f_a)}）。"
         )
 
     return DimensionBreakdown(

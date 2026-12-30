@@ -71,57 +71,57 @@ def compute_volatility_alert(
     reasons: list[str] = []
     if derby_tier >= 3:
         risk_tags.append("TIER3_DERBY_COMPRESSION")
-        reasons.append(f"Tier 3 血仇德比（{derby_name or '死敌对阵'}）强弱差距压缩")
+        reasons.append(f"顶级死敌德比（{derby_name or '死敌对决'}），强弱差距容易被拉平")
     elif derby_tier == 2:
         risk_tags.append("TIER2_DERBY_INTENSITY")
-        reasons.append(f"Tier 2 强宿敌德比（{derby_name or '德比战'}）高烈度对抗")
+        reasons.append(f"焦点宿敌德比（{derby_name or '德比战'}），对抗烈度升级")
 
     if float(catalyst_uvi_boost) >= 12.0:
         risk_tags.append("PRESSURE_CATALYST_REBOUND_RISK")
-        reasons.append("赛前高压舆情催化剂（谨防逆境反弹或心态失衡）")
+        reasons.append("赛前舆论压力极大，需防逆境爆发或心态失衡")
 
     regimes = set(post_thrashing_regimes or [])
     if "BOUNCE_BACK_RALLY" in regimes:
         risk_tags.append("POST_THRASHING_BOUNCE_RISK")
-        reasons.append("上场惨败后触发知耻后勇反弹信号（易现高波动分胜负）")
+        reasons.append("上场惨败后有知耻后勇的反弹信号")
     if "SLUMP_COLLAPSE" in regimes:
         risk_tags.append("POST_THRASHING_COLLAPSE_RISK")
-        reasons.append("连败叠加惨败触发士气崩盘风险")
+        reasons.append("连败叠加惨败，防线和士气承压明显")
     if "MIXED_SHOCK" in regimes:
         risk_tags.append("POST_THRASHING_VOLATILITY")
-        reasons.append("上场惨败带来次战心理不确定性")
+        reasons.append("上场遭遇惨败，次战心态起伏偏大")
 
     b_regs = set(break_regimes or [])
     if "SUMMER_BREAK" in b_regs:
         risk_tags.append("POST_SUMMER_BREAK_RUST")
-        reasons.append("跨休赛期新赛季初段（旧状态已大幅衰减，磨合不确定性偏高）")
+        reasons.append("新赛季初段，球队仍在磨合，冷门概率偏高")
     elif "WINTER_BREAK" in b_regs:
         risk_tags.append("POST_WINTER_BREAK_RETURN")
-        reasons.append("冬歇期/长间歇复赛（已自动折减冬歇前旧状态权重）")
+        reasons.append("冬歇期归来首战，休赛前状态参考价值降低")
     elif "INTL_BREAK" in b_regs and v_break > 0:
         risk_tags.append("POST_INTL_BREAK")
-        reasons.append("国际比赛日间歇期归来（旧状态权重温和衰减）")
+        reasons.append("国际比赛日归来，注意国脚体能与慢热风险")
 
     if v_fatigue >= 8.0:
         risk_tags.append("FATIGUE_CLIFF_ASYMMETRY")
-        reasons.append("显著赛程体能差（密集赛程侧下半场崩盘风险）")
+        reasons.append("双方休整差距明显，密集作战一方体能告急")
 
     if v_diverge >= 10.0:
         risk_tags.append("MODEL_MARKET_DIVERGENCE")
-        reasons.append("模型概率显著偏离市场共识（存在潜在冷门/定价偏差）")
+        reasons.append("基本面判断与赛前盘口分歧较大，暗藏冷门可能")
 
     if v_uncert >= 8.0:
         risk_tags.append("LINEUP_OR_DATA_UNCERTAINTY")
-        reasons.append("首发尚未官宣或部分核心状态待定")
+        reasons.append("官方首发尚未公布或主力出战存疑")
 
     level_label = {
-        VolatilityLevel.LOW: "低波动 / 格局清晰",
-        VolatilityLevel.MEDIUM: "中波动 / 关注边际变量",
-        VolatilityLevel.HIGH: "高波动 / 冷门预警",
-        VolatilityLevel.EXTREME: "极高熵 / 剧本高危局",
+        VolatilityLevel.LOW: "格局清晰",
+        VolatilityLevel.MEDIUM: "略有变数",
+        VolatilityLevel.HIGH: "冷门预警",
+        VolatilityLevel.EXTREME: "极易爆冷",
     }[level]
 
-    headline = f"{level_label}：" + (" + ".join(reasons) if reasons else "基本面与市场整体一致，无异常催化因子")
+    headline = f"{level_label}：" + ("；".join(reasons) if reasons else "双方强弱格局较明朗，暂未见明显冷门诱因")
 
     return VolatilityAlert(
         uvi_score=score,

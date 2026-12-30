@@ -144,21 +144,22 @@ def compute_h2h_derby_factor(
 
     parts: list[str] = []
     if effective_tier > 0:
-        d_name = ctx.h2h_and_rivalry.derby_name or f"Tier {effective_tier} 死敌/德比"
+        tier_cn = {3: "顶级死敌德比", 2: "焦点宿敌德比", 1: "宿敌德比"}.get(effective_tier, "德比对阵")
+        d_name = ctx.h2h_and_rivalry.derby_name or tier_cn
+        comp_pct = int(round((1.0 - kappa) * 100))
+        extra_draw = "，平局与胶着比分可能性抬升" if delta_rho < -0.005 else ""
         parts.append(
-            f"命中 {d_name}（烈度 Tier {effective_tier}），强弱对数差距压缩 {(1.0 - kappa) * 100:.0f}%，"
-            f"低比分平局相关性调整 {delta_rho:+.2f}"
+            f"本场为{d_name}（{tier_cn}），德比战意使双方强弱差距收窄约 {comp_pct}%{extra_draw}"
         )
     else:
-        parts.append("非死敌德比对阵（差距压缩系数 1.00）")
+        parts.append("常规对阵，无额外德比加成")
 
     if n_valid > 0:
         parts.append(
-            f"近 5 年 {n_valid} 场正式交锋：{ctx.home.display_name} {home_wins}胜{draws}平{away_wins}负"
-            f"（超额交锋均值 {avg_poe:+.2f}）"
+            f"近 5 年 {n_valid} 次正式交手：{ctx.home.display_name} {home_wins} 胜 {draws} 平 {away_wins} 负"
         )
     else:
-        parts.append("近 5 年无正式交锋样本（常规 H2H 残差置 0）")
+        parts.append("近 5 年暂无正式交手记录")
 
     breakdown = DimensionBreakdown(
         dimension="D4_H2H_AND_DERBY",

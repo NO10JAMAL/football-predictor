@@ -224,7 +224,7 @@ def _evaluate_post_thrashing_shock(
             "att_delta": 0.0,
             "def_delta": 0.0,
             "uvi_boost": 0.0,
-            "note": f"{team.display_name}距上场已间隔 {gap_days} 天（跨间歇/冬歇期），自动清空旧场次情绪冲击",
+            "note": f"{team.display_name}距上场比赛已休战 {gap_days} 天，跨过间歇期后上场大比分情绪影响已基本消化",
         }
 
     mult = 1.0 if anchor_source == AnchorSource.MARKET_ODDS else float(shock_cfg.get("fallback_multiplier", 1.50))
@@ -258,7 +258,7 @@ def _evaluate_post_thrashing_shock(
                 "att_delta": round(0.45 * collapse_mag, 5),
                 "def_delta": round(0.75 * collapse_mag, 5),  # Collapse hits defense harder
                 "uvi_boost": float(shock_cfg.get("collapse_uvi_boost", 10.0)),
-                "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败（{'+'.join(reasons) or '士气受挫'}），触发【消极崩盘风险】修正",
+                "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败（{'、'.join(reasons) or '士气受挫'}），防线与信心持续承压",
             }
 
         if news_morale_hint == "RALLY" or is_strong or is_unlucky_xg:
@@ -266,7 +266,7 @@ def _evaluate_post_thrashing_shock(
             if is_strong:
                 reasons.append("强队底蕴")
             if is_unlucky_xg:
-                reasons.append("上场场面/xG显著好于比分")
+                reasons.append("上场场面其实优于比分")
             if news_morale_hint == "RALLY":
                 reasons.append("更衣室公开表态团结反弹")
             return {
@@ -275,7 +275,7 @@ def _evaluate_post_thrashing_shock(
                 "att_delta": round(bounce_mag, 5),
                 "def_delta": round(0.40 * bounce_mag, 5),
                 "uvi_boost": float(shock_cfg.get("bounce_uvi_boost", 8.0)),
-                "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败但具备{'+'.join(reasons)}，触发【知耻后勇反弹】正向修正",
+                "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败，但具备{'与'.join(reasons)}，本场存在强烈反弹倾向",
             }
 
         return {
@@ -284,7 +284,7 @@ def _evaluate_post_thrashing_shock(
             "att_delta": 0.0,
             "def_delta": 0.0,
             "uvi_boost": float(shock_cfg.get("mixed_shock_uvi_boost", 6.0)),
-            "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败，次战心理分化风险升高（抬升波动预警）",
+            "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 惨败，次战心态变数较大",
         }
 
     # 2. Post-Big-Win Overheating Cool-off (GD >= +3)
@@ -295,7 +295,7 @@ def _evaluate_post_thrashing_shock(
             "att_delta": round(cooloff_mag, 5),
             "def_delta": 0.0,
             "uvi_boost": 0.0,
-            "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 大胜，施加温和【大胜过热回调】防高估",
+            "note": f"{team.display_name}上场 {last.goals_for}-{last.goals_against} 大胜，留意大胜之后的轻敌回落",
         }
 
     return {"regime": "NONE", "att_delta": 0.0, "def_delta": 0.0, "uvi_boost": 0.0, "note": ""}
@@ -352,23 +352,33 @@ def compute_form_factor(
     h_disp = _to_display_score(h_off + h_shock["att_delta"] * 3.0, h_def + h_shock["def_delta"] * 3.0)
     a_disp = _to_display_score(a_off + a_shock["att_delta"] * 3.0, a_def + a_shock["def_delta"] * 3.0)
 
+    def _describe_form_edge(off_val: float, def_val: float) -> str:
+        tot = 0.55 * off_val + 0.45 * def_val
+        if tot >= 0.22:
+            return "状态火热"
+        if tot >= 0.08:
+            return "表现稳中有升"
+        if tot <= -0.22:
+            return "近况低迷"
+        if tot <= -0.08:
+            return "略有起伏"
+        return "发挥平稳"
+
     if h_meta["matches_used"] == 0 and a_meta["matches_used"] == 0:
-        explanation = "双方缺少近期比赛明细，D1 对手加权状态暂置为中性（0 残差）。"
+        explanation = "双方暂缺近期比赛明细，状态对比按均势处理。"
     else:
+        h_opp = f"{round(h_meta['avg_opp_elo'])}" if h_meta["avg_opp_elo"] else "-"
+        a_opp = f"{round(a_meta['avg_opp_elo'])}" if a_meta["avg_opp_elo"] else "-"
         base_exp = (
-            f"{ctx.home.display_name}近{h_meta['matches_used']}场平均对手 Elo {h_meta['avg_opp_elo'] or '-'} "
-            f"（攻/防超额分 {h_off:+.2f}/{h_def:+.2f}）；"
-            f"{ctx.away.display_name}近{a_meta['matches_used']}场平均对手 Elo {a_meta['avg_opp_elo'] or '-'} "
-            f"（攻/防超额分 {a_off:+.2f}/{a_def:+.2f}）。"
+            f"{ctx.home.display_name}近 {h_meta['matches_used']} 场{_describe_form_edge(h_off, h_def)}（对手平均实力 {h_opp}）；"
+            f"{ctx.away.display_name}近 {a_meta['matches_used']} 场{_describe_form_edge(a_off, a_def)}（对手平均实力 {a_opp}）。"
         )
         extra_notes: list[str] = []
         if h_brk.get("regime") != "NORMAL" or a_brk.get("regime") != "NORMAL":
             hd = h_brk.get("days_since_last")
             ad = a_brk.get("days_since_last")
-            hf = float(h_brk.get("decay_factor", 1.0))
-            af = float(a_brk.get("decay_factor", 1.0))
             extra_notes.append(
-                f"检测到长间歇/休赛期复赛（主休战{hd if hd is not None else '-'}天×{hf:.2f} / 客休战{ad if ad is not None else '-'}天×{af:.2f}），已自动折减旧状态权重"
+                f"双方刚结束长间歇复赛（主队休战 {hd if hd is not None else '-'} 天 / 客队休战 {ad if ad is not None else '-'} 天），休赛前状态已自动降低参考权重"
             )
         for n in (h_shock["note"], a_shock["note"]):
             if n:

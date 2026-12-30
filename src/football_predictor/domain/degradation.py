@@ -29,7 +29,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
     if not odds_ok:
         score -= 18
         missing.append("market_odds")
-        warnings.append("未获取到市场赔率，先验锚点已自动降级为 ClubElo 跨级别纯基本面基线（全量基本面权重模式）。")
+        warnings.append("暂未获取到赛前机构赔率，已自动切换为球队长期实力与 AI 大数据综合推演。")
         uncertainty_penalty += 4.0
 
     # 2. Recent matches & xG coverage
@@ -37,7 +37,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
     if total_recent == 0:
         score -= 20
         missing.append("recent_matches")
-        warnings.append("缺少双方近期战绩数据，D1 状态维度已降级为中性（0 残差）。")
+        warnings.append("暂缺双方近期战绩明细，近期状态对比按均势处理。")
         uncertainty_penalty += 4.0
     else:
         xg_present = any(
@@ -47,7 +47,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
         if not xg_present:
             score -= 10
             missing.append("xg_metrics")
-            warnings.append("部分或全部近期比赛缺少 xG 数据，D1 已自动降级为真实进球对数折损模式。")
+            warnings.append("部分近期比赛缺少射门质量明细，已依据真实比分与对手强弱评估近期状态。")
             uncertainty_penalty += 1.5
 
     # 3. Key players & confirmed lineups
@@ -55,7 +55,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
     if not has_players:
         score -= 15
         missing.append("key_players")
-        warnings.append("未获取到核心球员数据，D2 核心球员状态已降级为中性。")
+        warnings.append("暂未获取到双方核心球员名单，球员伤停项按均势处理。")
         uncertainty_penalty += 3.0
     else:
         has_ratings = any(
@@ -65,7 +65,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
         if not has_ratings:
             score -= 6
             missing.append("player_ratings")
-            warnings.append("缺少球员场均评分，D2 已降级为“进球助攻产出 + 伤停可用性”模式。")
+            warnings.append("暂缺球员近场赛后评分，已主要结合进球助攻与伤停情况评估核心战力。")
 
         doubtful_count = sum(
             1
@@ -80,7 +80,7 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
     ):
         score -= 8
         missing.append("confirmed_lineups")
-        warnings.append("官方首发 11 人尚未公布（早盘初评阶段），建议赛前 45~60 分钟强制刷新终评。")
+        warnings.append("官方首发 11 人尚未公布，建议赛前 1 小时左右再刷新一次查看临场变化。")
         uncertainty_penalty += 3.0
         if ctx.competition.type in (CompetitionType.DOMESTIC_CUP_EARLY, CompetitionType.DOMESTIC_CUP_LATE):
             uncertainty_penalty += 3.0
@@ -89,14 +89,14 @@ def evaluate_completeness(ctx: CanonicalMatchContext) -> CompletenessReport:
     if not (ctx.home.schedule_fitness.data_available and ctx.away.schedule_fitness.data_available):
         score -= 8
         missing.append("schedule_fitness")
-        warnings.append("赛程体能数据不完整，D3 体能维度可能低估周中密集赛程损耗。")
+        warnings.append("近期赛程密度信息不完整，可能未能充分反映周中多线作战的体能消耗。")
         uncertainty_penalty += 2.0
 
     # 5. Real-time news / sentiment availability
     if not ctx.raw_news_articles:
         score -= 10
         missing.append("real_time_news")
-        warnings.append("未检索到有效赛前新闻摘要，D5 舆情催化通道置为中性，本次仅含前四维定量分析。")
+        warnings.append("暂未检索到最新赛前新闻，本次预测主要基于战绩、阵容、体能与交锋数据。")
         uncertainty_penalty += 2.0
 
     score = max(0, min(100, score))
